@@ -6,6 +6,8 @@ spec: 5
 description: Priest dungeon healing for levels 1-60 with per-spell thresholds and optional mana-spending damage.
 
 variables:
+  target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.psychic_scream.up.any|debuff.fear.up.any|debuff.seduction.up.any
+  damage_allowed: player.combat&target.enemy&target.alive&target.attackable&!var.target_controlled&group.count(cycle.range<=40&cycle.health.pct<config.dps_above_hp)=0
   flash_interrupt_allowed: config.emergency_flash_interrupt|player.casting.spell_id!=2054&player.casting.spell_id!=2055&player.casting.spell_id!=6063&player.casting.spell_id!=6064&player.casting.spell_id!=2050&player.casting.spell_id!=2052&player.casting.spell_id!=2053
   emergency_member_flash_allowed: "!player.moving&player.casting.spell_id!=402174&player.casting.spell_id!=1240720&player.casting.spell_id!=1240721&player.casting.spell_id!=1316995&var.flash_interrupt_allowed"
   conserving_mana: mana.pct<config.mana_conserve_pct
@@ -41,6 +43,7 @@ lists:
     - flash_heal,cycle=members,cycle_order=health.pct,interrupt=true,if=cycle.range<=40&cycle.health.effective.pct<config.emergency_flash_hp&var.emergency_member_flash_allowed
     - heal,cycle=members,cycle_order=health.pct,interrupt=true,if=cycle.range<=40&cycle.health.effective.pct<config.emergency_heal_hp&!player.moving&player.casting.spell_id!=402174&player.casting.spell_id!=1240720&player.casting.spell_id!=1240721&player.casting.spell_id!=1316995&player.casting.spell_id!=2061&player.casting.spell_id!=9472&player.casting.spell_id!=9473&player.casting.spell_id!=9474&player.casting.spell_id!=10915&player.casting.spell_id!=10916&player.casting.spell_id!=10917&player.casting.spell_id!=2050&player.casting.spell_id!=2052&player.casting.spell_id!=2053
     - lesser_heal,cycle=members,cycle_order=health.pct,interrupt=true,if=cycle.range<=40&cycle.health.effective.pct<config.emergency_lesser_heal_hp&!player.moving&player.casting.spell_id!=402174&player.casting.spell_id!=1240720&player.casting.spell_id!=1240721&player.casting.spell_id!=1316995&player.casting.spell_id!=2061&player.casting.spell_id!=9472&player.casting.spell_id!=9473&player.casting.spell_id!=9474&player.casting.spell_id!=10915&player.casting.spell_id!=10916&player.casting.spell_id!=10917&player.casting.spell_id!=2054&player.casting.spell_id!=2055&player.casting.spell_id!=6063&player.casting.spell_id!=6064
+    - call_action_list,name=friendly_dispels,if=!player.moving&!player.casting
     # Emergency healing takes priority over mouseover requests.
     - call_action_list,name=mouseover_heal,if=config.mouseover_healing&mouseover.exists&mouseover.friendly&mouseover.unitframe&mouseover.alive&mouseover.range<=40
     - inner_focus,range_check=none,if=var.prayer_needed&config.auto_inner_focus&player.combat&!buff.shadowform.up&buff.inner_focus.down&action.inner_focus.ready&action.prayer_of_healing.known&cooldown.prayer_of_healing.ready
@@ -56,9 +59,15 @@ lists:
     - call_action_list,name=tank_protection,if=player.combat&!player.moving
     - renew,cycle=members,cycle_order=health.pct,if=config.auto_party_renew&player.combat&!player.moving&mana.pct>=config.mana_conserve_pct&cycle.range<=40&cycle.health.effective.pct<config.renew_hp&!cycle.buff.renew.up
     - call_action_list,name=ooc_buffs,if=!player.combat|mana.pct>=config.mana_conserve_pct
-    - call_action_list,name=dps_list,if=config.auto_damage&player.combat&target.enemy&group.lowest.health.pct>=config.dps_above_hp&mana.pct>=config.dps_mana_pct
+    - call_action_list,name=dps_list,if=config.auto_damage&var.damage_allowed
     # Avoid toggling the modified One Button Assist macro while wanding.
-    - one_button_assist,range_check=none,if=player.combat&target.enemy&target.alive&target.attackable&target.range<=30&config.wand&!player.moving&!player.casting&!player.channeling&!buff.drink.up&!buff.food.up&group.lowest.health.pct>=config.dps_above_hp&swing.ranged.remains=9999
+    - one_button_assist,range_check=none,if=config.wand&var.damage_allowed&target.range<=30&!player.moving&!player.casting&!player.channeling&!buff.drink.up&!buff.food.up&swing.ranged.remains=9999
+  # Schedule friendly dispels here instead of during shared sanity checks.
+  auto_dispel: []
+  friendly_dispels:
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic
+    - abolish_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.buff.abolish_disease.down.any
+    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.buff.abolish_disease.down.any
   auto_rez:
     - resurrection.mouseover,if=config.auto_rez&mouseover.dead&mouseover.friendly&mouseover.unitframe&!player.moving
   ooc_buffs:
@@ -71,8 +80,8 @@ lists:
     - shadow_protection,cycle=members,cycle_order=player_first,if=cycle.is_player&config.shadow_protection&buff.shadow_protection.down.any
     - shadow_protection,cycle=members,cycle_order=health.pct,if=config.shadow_protection&config.buff_party&cycle.buff.shadow_protection.down.any&cycle.range<=30
   dps_list:
-    - shadow_word_pain,if=target.enemy&!debuff.shadow_word_pain.up
-    - smite,if=!player.moving&target.enemy&!config.wand
+    - shadow_word_pain,if=!debuff.shadow_word_pain.up&(mana-action.shadow_word_pain.cost)*100>=mana.max*config.dps_mana_pct
+    - smite,if=!player.moving&!config.wand&(mana-action.smite.cost)*100>=mana.max*config.dps_mana_pct
   mouseover_heal:
     - penance.mouseover,if=cooldown.penance.ready&mouseover.health.effective.pct<config.penance_hp&!player.moving
     - flash_heal.mouseover,if=mouseover.health.effective.pct<config.flash_hp&!player.moving
@@ -95,6 +104,7 @@ lists:
     - divine_grace,cycle=members,cycle_order=health.pct,if=cooldown.divine_grace.ready&cycle.range<=40&cycle.health.effective.pct<config.divine_grace_hp&cycle.health.pct<50&!cycle.is_player
     - holy_nova,range_check=none,if=var.nova_needed
     - renew,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.moving_renew_hp&!cycle.buff.renew.up
+    - call_action_list,name=friendly_dispels,if=!player.casting
     - call_action_list,name=tank_protection,if=player.combat
     # Optional moving top-ups also work between pulls.
     - renew,cycle=members,cycle_order=health.pct,if=config.auto_party_renew&mana.pct>=config.mana_conserve_pct&cycle.range<=40&cycle.health.effective.pct<config.moving_topup_renew_hp&!cycle.buff.renew.up
@@ -303,6 +313,7 @@ config:
   dps_above_hp:
     section: Damage
     label: DPS minimum group health percent
+    description: Check current health for you and living allies within 40 yards before paid damage or a new wand attack.
     type: slider
     min: 0
     max: 100
@@ -310,6 +321,7 @@ config:
   dps_mana_pct:
     section: Damage
     label: DPS minimum mana percent
+    description: Reserve this much mana after paying for Pain or Smite.
     type: slider
     min: 50
     max: 100

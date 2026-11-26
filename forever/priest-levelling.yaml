@@ -5,6 +5,9 @@ name: Priest Levelling
 spec: 5
 description: Priest levelling for levels 1-60. Plague and Mind Flay require Shadowform; leave it manually to heal.
 
+variables:
+  mouseover_controlled: mouseover.debuff.polymorph.up.any|mouseover.debuff.shackle_undead.up.any|mouseover.debuff.sap.up.any|mouseover.debuff.freezing_trap.up.any|mouseover.debuff.hibernate.up.any|mouseover.debuff.repentance.up.any|mouseover.debuff.banish.up.any|mouseover.debuff.psychic_scream.up.any|mouseover.debuff.fear.up.any|mouseover.debuff.seduction.up.any
+
 lists:
   main:
     - call_action_list,name=spell_queue
@@ -16,6 +19,7 @@ lists:
     - call_action_list,name=auto_target_ranged
     - heal,range_check=none,if=!player.combat&player.health.effective.pct<config.ooc_heal_hp&!player.moving&!buff.shadowform.up
     - lesser_heal,range_check=none,if=!player.combat&player.health.effective.pct<config.ooc_heal_hp&!player.moving&!buff.shadowform.up
+    - call_action_list,name=friendly_dispels,if=!player.combat&!player.casting&!player.channeling
     - call_action_list,name=ooc_buffs,if=!player.combat
     - return,if=auto_combat.player
     - desperate_prayer,range_check=none,interrupt=true,if=cooldown.desperate_prayer.ready&player.combat&player.health.effective.pct<config.emergency_hp&!buff.shadowform.up
@@ -31,6 +35,7 @@ lists:
     - return,if=player.channeling
     - call_action_list,name=auto_heal,if=player.combat
     - call_action_list,name=auto_mana,if=player.combat
+    - call_action_list,name=friendly_dispels,if=player.combat&!player.casting
     - power_word_shield,range_check=none,if=config.pull_shield&player.combat&!player.debuff.weakened_soul.up.any&!buff.power_word_shield.up.any
     - heal,range_check=none,if=player.combat&player.health.effective.pct<config.self_heal_hp&!player.moving&!buff.shadowform.up
     - lesser_heal,range_check=none,if=player.combat&player.health.effective.pct<config.self_heal_hp&!player.moving&!buff.shadowform.up
@@ -47,7 +52,7 @@ lists:
     - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp
     - inner_focus,range_check=none,if=!player.moving&!config.skip_mind_blast&target.health.pct>=config.mind_blast_min_target_hp&action.inner_focus.known&action.inner_focus.ready&!buff.inner_focus.up&cooldown.mind_blast.ready&!player.combat&target.enemy&player.health.pct>=config.emergency_hp
     - mind_blast,if=!player.moving&!config.skip_mind_blast&target.health.pct>=config.mind_blast_min_target_hp&cooldown.mind_blast.ready&!player.combat&target.enemy&player.health.pct>=config.emergency_hp
-    - shadow_word_pain.mouseover,range_check=mouseover,if=player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.range<=30&!mouseover.debuff.shadow_word_pain.up&!mouseover.debuff.shackle_undead.up&!mouseover.debuff.psychic_scream.up&player.health.pct>=config.emergency_hp
+    - shadow_word_pain.mouseover,range_check=mouseover,if=player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.range<=30&!mouseover.debuff.shadow_word_pain.up&!var.mouseover_controlled&player.health.pct>=config.emergency_hp
     # Vampiric Embrace is a target debuff.
     - vampiric_embrace,if=target.enemy&player.combat&!debuff.vampiric_embrace.up&player.health.pct>=config.emergency_hp
     - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&target.diseaseable&player.health.pct>=config.emergency_hp
@@ -57,6 +62,12 @@ lists:
     - smite,if=!player.moving&target.enemy&!config.wand&player.health.pct>=config.emergency_hp
     # Avoid toggling the modified One Button Assist macro while wanding.
     - one_button_assist,range_check=none,if=player.combat&target.enemy&target.alive&target.attackable&target.range<=30&config.wand&!player.moving&!player.casting&!player.channeling&!buff.drink.up&!buff.food.up&swing.ranged.remains=9999
+  # Schedule friendly dispels here instead of during shared sanity checks.
+  auto_dispel: []
+  friendly_dispels:
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic
+    - abolish_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.buff.abolish_disease.down.any
+    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.buff.abolish_disease.down.any
   auto_rez:
     - resurrection.mouseover,if=config.auto_rez&mouseover.dead&mouseover.friendly&mouseover.unitframe&!player.moving
   ooc_buffs:
@@ -68,12 +79,20 @@ lists:
     - shadowguard,range_check=none,if=buff.shadowguard.down
     - touch_of_weakness,range_check=none,if=buff.touch_of_weakness.down
     - shadowform,range_check=none,if=action.shadowform.known&!buff.shadowform.up&player.health.pct>=config.ooc_heal_hp
+    - power_word_fortitude,cycle=members,if=config.buff_party&!player.combat&!player.channeling&!target.combat&!cycle.is_player&cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.1229741.down.any
+    - divine_spirit,cycle=members,if=config.buff_party&!player.combat&!player.channeling&!target.combat&!cycle.is_player&cycle.range<=30&cycle.buff.divine_spirit.down.any
   moving:
     - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp
     - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&target.diseaseable&player.health.pct>=config.emergency_hp
     - holy_nova,range_check=none,if=enemies.combat.10y>=2&!buff.shadowform.up&config.auto_holy_nova&player.health.pct>=config.emergency_hp
 
 config:
+  buff_party:
+    section: Buffs
+    label: Maintain party buffs
+    description: Apply missing Fortitude and Divine Spirit to other group members between pulls.
+    type: checkbox
+    default: true
   skip_mind_blast:
     section: Damage
     label: Skip Mind Blast

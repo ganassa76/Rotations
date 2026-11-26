@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- All three Priest profiles cleanse friendly magic with Dispel Magic and disease with Abolish Disease or Cure Disease. Dungeon healing handles emergency rescues first.
+- Solo mouseover Pain, healer Pain/Smite and new wand attacks, and Shadow's targeting checks recognize crowd control from any caster, including Fear and Seduction.
+- Dungeon healing checks current HP within 40 yards before optional damage. Pain and Smite each preserve the configured mana reserve after the cast.
+- Solo levelling and Shadow dungeon DPS have a default-on **Maintain party buffs** setting for Fortitude and Divine Spirit between pulls. Turn it off to buff only yourself.
+- Shadow dungeon DPS can attack a manually selected enemy already in combat before you have threat or it targets a party member. Mouseover Pain retains its party-engagement check.
+
 ## 1.2.0 — 2026-11-21
 
 ### Dungeon healing

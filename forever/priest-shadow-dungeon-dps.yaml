@@ -37,10 +37,16 @@ config:
     description: Use Silence on an interruptible cast from the selected enemy, even during Mind Flay.
     type: checkbox
     default: false
+  buff_party:
+    section: Buffs
+    label: Maintain party buffs
+    description: Apply missing Fortitude and Divine Spirit to other group members between pulls.
+    type: checkbox
+    default: true
 
 variables:
-  target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.psychic_scream.up.any
-  mouseover_controlled: mouseover.debuff.polymorph.up.any|mouseover.debuff.shackle_undead.up.any|mouseover.debuff.sap.up.any|mouseover.debuff.freezing_trap.up.any|mouseover.debuff.hibernate.up.any|mouseover.debuff.repentance.up.any|mouseover.debuff.banish.up.any|mouseover.debuff.psychic_scream.up.any
+  target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.psychic_scream.up.any|debuff.fear.up.any|debuff.seduction.up.any
+  mouseover_controlled: mouseover.debuff.polymorph.up.any|mouseover.debuff.shackle_undead.up.any|mouseover.debuff.sap.up.any|mouseover.debuff.freezing_trap.up.any|mouseover.debuff.hibernate.up.any|mouseover.debuff.repentance.up.any|mouseover.debuff.banish.up.any|mouseover.debuff.psychic_scream.up.any|mouseover.debuff.fear.up.any|mouseover.debuff.seduction.up.any
 
 lists:
   main:
@@ -50,10 +56,11 @@ lists:
     - return,if=player.stunned|player.feared|player.incapacitated|player.charmed|player.silenced
     - call_action_list,name=auto_heal,if=player.combat
     - call_action_list,name=auto_mana,if=player.combat
+    - call_action_list,name=friendly_dispels,if=!player.casting&!player.channeling
     - shadowform,range_check=none,if=!player.combat&!player.channeling&buff.shadowform.down
     - call_action_list,name=preparation,if=!player.combat&!player.channeling&!target.combat
     - return,if=!buff.shadowform.up|(!player.combat&config.auto_combat.has(0))
-    - return,if=!target.exists|!target.enemy|!target.alive|!target.attackable|!target.combat|(!target.targeting_party&target.threat<0)|var.target_controlled
+    - return,if=!target.exists|!target.enemy|!target.alive|!target.attackable|!target.combat|var.target_controlled
     - silence,interrupt=true,if=config.auto_silence&target.casting.interruptible
     - return,if=player.channeling
     - fade,range_check=none,if=player.combat&target.threat>=2
@@ -66,7 +73,13 @@ lists:
     - vampiric_embrace,if=debuff.vampiric_embrace.down
     - mind_flay,if=!player.moving&target.time_to_die>action.mind_flay.tick_time
 
+  # Schedule friendly dispels here instead of during shared sanity checks.
+  auto_dispel: []
+  friendly_dispels:
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic
+    - abolish_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.buff.abolish_disease.down.any
+    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.buff.abolish_disease.down.any
   preparation:
     - inner_fire,range_check=none,if=buff.inner_fire.down
-    - power_word_fortitude,cycle=members,cycle_order=player_first,if=cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.1229741.down.any
-    - divine_spirit,cycle=members,cycle_order=player_first,if=cycle.range<=30&cycle.buff.divine_spirit.down.any
+    - power_word_fortitude,cycle=members,cycle_order=player_first,if=(cycle.is_player|config.buff_party)&cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.1229741.down.any
+    - divine_spirit,cycle=members,cycle_order=player_first,if=(cycle.is_player|config.buff_party)&cycle.range<=30&cycle.buff.divine_spirit.down.any
