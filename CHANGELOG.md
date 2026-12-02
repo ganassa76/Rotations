@@ -2,10 +2,22 @@
 
 ## Unreleased
 
+- Dungeon Heal reserves Divine Grace for detected tanks while moving or stationary.
+
+- Dungeon Heal can execute its selected enemy with Shadow Word: Death during optional damage. The remaining-health input defaults to 300 HP. Emergency Shadowform cancellation now checks for an injured member within 40 yards.
+
+- Dungeon Heal adds two default-on controls. **Automatic dispels** controls friendly cleanses and enemy magic purges. **Use Lesser Heal** controls every automatic Lesser Heal cast, including emergency and mouseover healing.
+
+- Unified dungeon healing in **Priest Dungeon Heal** for levels 1-60. Routine Heal starts below 80%, Penance 75%, Greater Heal 65%, Flash Heal 45%, and moving rescue Renew 70%. Tank upkeep uses the reported tank role automatically.
+- Dungeon healing now shields non-tanks below an adjustable 80% in combat. Routine Shield precedes routine single-target heals, including Penance, Flash Heal and Greater Heal. The separate 35% emergency Shield can still interrupt a cast.
+- Solo Levelling and Shadow Dungeon DPS now allow Devouring Plague on elementals and mechanicals.
+- Dungeon Heal refreshes Fortitude, Divine Spirit and optional Shadow Protection only out of combat, including their party-wide Prayers. In combat, it can refresh Inner Fire and optional tank Fear Ward when mana meets the conservation floor. Fear Ward also requires a healthy group. Enemy magic purge is enabled by default during quiet combat.
+- The five-player healer build now documents 2/2 Twilight Focus and Holy Nova in the 21/30/0 Penance and Soul Warding build.
+- Solo levelling and Shadow dungeon DPS check mouseover Shadow Word: Death before selected-target Death and other damage. Both use the existing execute and personal-health limits. Dungeon mouseover Death shares the AoE and mouseover controls with Pain.
 - All three Priest profiles cleanse friendly magic with Dispel Magic and disease with Abolish Disease or Cure Disease. Dungeon healing handles emergency rescues first.
 - Solo mouseover Pain, healer Pain/Smite and new wand attacks, and Shadow's targeting checks recognize crowd control from any caster, including Fear and Seduction.
 - Dungeon healing checks current HP within 40 yards before optional damage. Pain and Smite each preserve the configured mana reserve after the cast.
-- Solo levelling and Shadow dungeon DPS have a default-on **Maintain party buffs** setting for Fortitude and Divine Spirit between pulls. Turn it off to buff only yourself.
+- All three Priest profiles use a group Prayer between pulls when its reported mana cost is lower than buffing the eligible members individually. Singles handle ties and individual top-ups. Solo levelling and Shadow dungeon DPS also gain optional Shadow Protection, off by default.
 - Shadow dungeon DPS can attack a manually selected enemy already in combat before you have threat or it targets a party member. Mouseover Pain retains its party-engagement check.
 
 ## 1.2.0 — 2026-11-21

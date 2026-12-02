@@ -6,6 +6,11 @@ spec: 5
 description: Priest levelling for levels 1-60. Plague and Mind Flay require Shadowform; leave it manually to heal.
 
 variables:
+  party_buff_window: config.buff_party&!player.combat&!player.channeling&!target.combat
+  missing_fortitude: group.count(cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any)
+  missing_spirit: group.count(cycle.range<=30&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any)
+  missing_shadow_protection: group.count(cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.prayer_of_shadow_protection.down.any)
+  death_allowed: cooldown.shadow_word_death.ready&player.health.pct>30&player.health.pct>=config.death_min_hp&player.health.pct>=config.emergency_hp
   mouseover_controlled: mouseover.debuff.polymorph.up.any|mouseover.debuff.shackle_undead.up.any|mouseover.debuff.sap.up.any|mouseover.debuff.freezing_trap.up.any|mouseover.debuff.hibernate.up.any|mouseover.debuff.repentance.up.any|mouseover.debuff.banish.up.any|mouseover.debuff.psychic_scream.up.any|mouseover.debuff.fear.up.any|mouseover.debuff.seduction.up.any
 
 lists:
@@ -46,7 +51,8 @@ lists:
     - flash_heal,cycle=party,cycle_order=health.pct,if=player.combat&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.party_heal_hp&!player.moving&!buff.shadowform.up
     - renew,cycle=party,cycle_order=health.pct,if=player.combat&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.party_heal_hp&!cycle.buff.renew.up&!buff.shadowform.up
     - power_word_shield,range_check=none,if=player.moving&player.health.pct<config.self_heal_hp&!player.debuff.weakened_soul.up.any&!buff.power_word_shield.up.any
-    - shadow_word_death,if=((config.death_target_hp_absolute>0&target.health.current<=config.death_target_hp_absolute)|(config.death_under_20&target.health.pct<20))&cooldown.shadow_word_death.ready&target.enemy&player.health.pct>30&player.health.pct>=config.death_min_hp&player.health.pct>=config.emergency_hp
+    - shadow_word_death.mouseover,if=var.death_allowed&player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.combat&!var.mouseover_controlled&((config.death_target_hp_absolute>0&mouseover.health.current<=config.death_target_hp_absolute)|(config.death_under_20&mouseover.health.pct<20))
+    - shadow_word_death,if=var.death_allowed&target.enemy&((config.death_target_hp_absolute>0&target.health.current<=config.death_target_hp_absolute)|(config.death_under_20&target.health.pct<20))
     - call_action_list,name=ooc_buffs,if=player.combat
     - call_action_list,name=moving,if=player.moving
     - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp
@@ -55,7 +61,7 @@ lists:
     - shadow_word_pain.mouseover,range_check=mouseover,if=player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.range<=30&!mouseover.debuff.shadow_word_pain.up&!var.mouseover_controlled&player.health.pct>=config.emergency_hp
     # Vampiric Embrace is a target debuff.
     - vampiric_embrace,if=target.enemy&player.combat&!debuff.vampiric_embrace.up&player.health.pct>=config.emergency_hp
-    - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&target.diseaseable&player.health.pct>=config.emergency_hp
+    - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&player.health.pct>=config.emergency_hp
     - penance,if=!player.moving&cooldown.penance.ready&target.enemy&!buff.shadowform.up&!config.wand&player.health.pct>=config.emergency_hp
     - mind_blast,if=!player.moving&!config.skip_mind_blast&target.health.pct>=config.mind_blast_min_target_hp&cooldown.mind_blast.ready&target.enemy&player.health.pct>=config.emergency_hp
     - mind_flay,if=!player.moving&target.enemy&buff.shadowform.up&player.health.pct>=config.emergency_hp
@@ -74,25 +80,35 @@ lists:
     - inner_fire,range_check=none,if=buff.inner_fire.down
     # Accept maintenance buffs from any Priest.
     # Avoid redirecting self buffs to a friendly current target.
-    - power_word_fortitude,range_check=none,if=buff.power_word_fortitude.down.any&(!target.exists|target.enemy)&buff.1229741.down.any
-    - divine_spirit,range_check=none,if=buff.divine_spirit.down.any&(!target.exists|target.enemy)
+    - prayer_of_fortitude,cycle=members,cycle_order=player_first,if=cycle.is_player&var.party_buff_window&action.prayer_of_fortitude.ready&var.missing_fortitude>=2&action.prayer_of_fortitude.cost<var.missing_fortitude*action.power_word_fortitude.cost
+    - power_word_fortitude,range_check=none,if=buff.power_word_fortitude.down.any&buff.prayer_of_fortitude.down.any&(!target.exists|target.enemy)&buff.1229741.down.any
+    - prayer_of_spirit,cycle=members,cycle_order=player_first,if=cycle.is_player&var.party_buff_window&action.prayer_of_spirit.ready&var.missing_spirit>=2&action.prayer_of_spirit.cost<var.missing_spirit*action.divine_spirit.cost
+    - divine_spirit,range_check=none,if=buff.divine_spirit.down.any&buff.prayer_of_spirit.down.any&(!target.exists|target.enemy)
     - shadowguard,range_check=none,if=buff.shadowguard.down
     - touch_of_weakness,range_check=none,if=buff.touch_of_weakness.down
     - shadowform,range_check=none,if=action.shadowform.known&!buff.shadowform.up&player.health.pct>=config.ooc_heal_hp
-    - power_word_fortitude,cycle=members,if=config.buff_party&!player.combat&!player.channeling&!target.combat&!cycle.is_player&cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.1229741.down.any
-    - divine_spirit,cycle=members,if=config.buff_party&!player.combat&!player.channeling&!target.combat&!cycle.is_player&cycle.range<=30&cycle.buff.divine_spirit.down.any
+    - power_word_fortitude,cycle=members,if=var.party_buff_window&!cycle.is_player&cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any
+    - divine_spirit,cycle=members,if=var.party_buff_window&!cycle.is_player&cycle.range<=30&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any
+    - prayer_of_shadow_protection,cycle=members,cycle_order=player_first,if=cycle.is_player&var.party_buff_window&config.shadow_protection&action.prayer_of_shadow_protection.ready&var.missing_shadow_protection>=2&action.prayer_of_shadow_protection.cost<var.missing_shadow_protection*action.shadow_protection.cost
+    - shadow_protection,cycle=members,cycle_order=player_first,if=config.shadow_protection&!player.combat&!player.channeling&!target.combat&(cycle.is_player|config.buff_party)&cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.prayer_of_shadow_protection.down.any
   moving:
     - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp
-    - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&target.diseaseable&player.health.pct>=config.emergency_hp
+    - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&player.health.pct>=config.emergency_hp
     - holy_nova,range_check=none,if=enemies.combat.10y>=2&!buff.shadowform.up&config.auto_holy_nova&player.health.pct>=config.emergency_hp
 
 config:
   buff_party:
     section: Buffs
     label: Maintain party buffs
-    description: Apply missing Fortitude and Divine Spirit to other group members between pulls.
+    description: Buff nearby allies between pulls. Use a group Prayer when it saves mana.
     type: checkbox
     default: true
+  shadow_protection:
+    section: Buffs
+    label: Maintain Shadow Protection
+    description: Maintain Shadow Protection between pulls on yourself and, with party buffs enabled, on allies.
+    type: checkbox
+    default: false
   skip_mind_blast:
     section: Damage
     label: Skip Mind Blast
