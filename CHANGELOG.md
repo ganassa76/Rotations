@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added minimum target life sliders for Shadow Word: Pain in all three Priest profiles and Devouring Plague in Solo Levelling and Shadow Dungeon DPS. Pain defaults to 9 seconds and Plague to 0. Solo pulling with Pain still tags immediately.
+
 - Dungeon Heal reserves Divine Grace for detected tanks while moving or stationary.
 
 - Dungeon Heal can execute its selected enemy with Shadow Word: Death during optional damage. The remaining-health input defaults to 300 HP. Emergency Shadowform cancellation now checks for an injured member within 40 yards.

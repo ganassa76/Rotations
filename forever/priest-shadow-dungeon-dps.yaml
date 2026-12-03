@@ -25,6 +25,22 @@ config:
     min: 50
     max: 100
     default: 50
+  pain_min_ttd:
+    section: Damage
+    label: Shadow Word Pain minimum target life (seconds)
+    description: Check the estimated lifetime of the enemy receiving Pain. Set to 0 to disable the cutoff.
+    type: slider
+    min: 0
+    max: 30
+    default: 9
+  plague_min_ttd:
+    section: Damage
+    label: Devouring Plague minimum target life (seconds)
+    description: Set to 0 to allow Plague on dying enemies for a possible spread.
+    type: slider
+    min: 0
+    max: 30
+    default: 0
   mouseover_pain:
     section: Damage
     label: Mouseover Pain and Death in AoE
@@ -79,10 +95,10 @@ lists:
     - return,if=!var.damage_target
     - shadow_word_death,if=var.death_allowed&((config.death_target_hp_absolute>0&target.health.current<=config.death_target_hp_absolute)|(config.death_under_20&target.health.pct<20))
     - mind_blast,if=!player.moving&action.mind_blast.last_used<0&target.time_to_die>action.mind_blast.cast_time
-    - shadow_word_pain,if=debuff.shadow_word_pain.down
-    - devouring_plague,if=state.aoe&debuff.devouring_plague.down
+    - shadow_word_pain,if=debuff.shadow_word_pain.down&(target.time_to_die<=0|target.time_to_die>=config.pain_min_ttd)
+    - devouring_plague,if=state.aoe&debuff.devouring_plague.down&(target.time_to_die<=0|target.time_to_die>=config.plague_min_ttd)
     - mind_blast,if=!player.moving&target.time_to_die>action.mind_blast.cast_time
-    - shadow_word_pain.mouseover,if=var.mouseover_damage&mouseover.debuff.shadow_word_pain.down
+    - shadow_word_pain.mouseover,if=var.mouseover_damage&mouseover.debuff.shadow_word_pain.down&(mouseover.time_to_die<=0|mouseover.time_to_die>=config.pain_min_ttd)
     - vampiric_embrace,if=debuff.vampiric_embrace.down
     - mind_flay,if=!player.moving&target.time_to_die>action.mind_flay.tick_time
 

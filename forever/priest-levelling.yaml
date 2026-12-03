@@ -6,6 +6,8 @@ spec: 5
 description: Priest levelling for levels 1-60. Plague and Mind Flay require Shadowform; leave it manually to heal.
 
 variables:
+  pain_lifetime: "!player.combat|!target.combat|target.time_to_die<=0|target.time_to_die>=config.pain_min_ttd"
+  plague_lifetime: target.time_to_die<=0|target.time_to_die>=config.plague_min_ttd
   party_buff_window: config.buff_party&!player.combat&!player.channeling&!target.combat
   missing_fortitude: group.count(cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any)
   missing_spirit: group.count(cycle.range<=30&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any)
@@ -55,13 +57,13 @@ lists:
     - shadow_word_death,if=var.death_allowed&target.enemy&((config.death_target_hp_absolute>0&target.health.current<=config.death_target_hp_absolute)|(config.death_under_20&target.health.pct<20))
     - call_action_list,name=ooc_buffs,if=player.combat
     - call_action_list,name=moving,if=player.moving
-    - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp
+    - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp&var.pain_lifetime
     - inner_focus,range_check=none,if=!player.moving&!config.skip_mind_blast&target.health.pct>=config.mind_blast_min_target_hp&action.inner_focus.known&action.inner_focus.ready&!buff.inner_focus.up&cooldown.mind_blast.ready&!player.combat&target.enemy&player.health.pct>=config.emergency_hp
     - mind_blast,if=!player.moving&!config.skip_mind_blast&target.health.pct>=config.mind_blast_min_target_hp&cooldown.mind_blast.ready&!player.combat&target.enemy&player.health.pct>=config.emergency_hp
-    - shadow_word_pain.mouseover,range_check=mouseover,if=player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.range<=30&!mouseover.debuff.shadow_word_pain.up&!var.mouseover_controlled&player.health.pct>=config.emergency_hp
+    - shadow_word_pain.mouseover,range_check=mouseover,if=player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.range<=30&!mouseover.debuff.shadow_word_pain.up&!var.mouseover_controlled&player.health.pct>=config.emergency_hp&(mouseover.time_to_die<=0|mouseover.time_to_die>=config.pain_min_ttd)
     # Vampiric Embrace is a target debuff.
     - vampiric_embrace,if=target.enemy&player.combat&!debuff.vampiric_embrace.up&player.health.pct>=config.emergency_hp
-    - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&player.health.pct>=config.emergency_hp
+    - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&player.health.pct>=config.emergency_hp&var.plague_lifetime
     - penance,if=!player.moving&cooldown.penance.ready&target.enemy&!buff.shadowform.up&!config.wand&player.health.pct>=config.emergency_hp
     - mind_blast,if=!player.moving&!config.skip_mind_blast&target.health.pct>=config.mind_blast_min_target_hp&cooldown.mind_blast.ready&target.enemy&player.health.pct>=config.emergency_hp
     - mind_flay,if=!player.moving&target.enemy&buff.shadowform.up&player.health.pct>=config.emergency_hp
@@ -92,8 +94,8 @@ lists:
     - prayer_of_shadow_protection,cycle=members,cycle_order=player_first,if=cycle.is_player&var.party_buff_window&config.shadow_protection&action.prayer_of_shadow_protection.ready&var.missing_shadow_protection>=2&action.prayer_of_shadow_protection.cost<var.missing_shadow_protection*action.shadow_protection.cost
     - shadow_protection,cycle=members,cycle_order=player_first,if=config.shadow_protection&!player.combat&!player.channeling&!target.combat&(cycle.is_player|config.buff_party)&cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.prayer_of_shadow_protection.down.any
   moving:
-    - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp
-    - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&player.health.pct>=config.emergency_hp
+    - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp&var.pain_lifetime
+    - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&player.health.pct>=config.emergency_hp&var.plague_lifetime
     - holy_nova,range_check=none,if=enemies.combat.10y>=2&!buff.shadowform.up&config.auto_holy_nova&player.health.pct>=config.emergency_hp
 
 config:
@@ -109,6 +111,22 @@ config:
     description: Maintain Shadow Protection between pulls on yourself and, with party buffs enabled, on allies.
     type: checkbox
     default: false
+  pain_min_ttd:
+    section: Damage
+    label: Shadow Word Pain minimum target life (seconds)
+    description: Check enemy lifetime in combat. Selected-target pulls bypass the cutoff. Set to 0 to disable it.
+    type: slider
+    min: 0
+    max: 30
+    default: 9
+  plague_min_ttd:
+    section: Damage
+    label: Devouring Plague minimum target life (seconds)
+    description: Set to 0 to allow Plague on dying enemies for a possible spread.
+    type: slider
+    min: 0
+    max: 30
+    default: 0
   skip_mind_blast:
     section: Damage
     label: Skip Mind Blast

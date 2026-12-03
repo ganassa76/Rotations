@@ -56,6 +56,8 @@ Fortitude skips anyone with Camp Benefits.
 | Setting | Default (range) | What it controls |
 | --- | --- | --- |
 | Skip Mind Blast | Off | Skip automatic Mind Blast, including the opener, and its opener Inner Focus preparation. Does not affect other damage spells. |
+| Shadow Word Pain minimum target life (seconds) | 9 (0–30) | Skip Pain applications and refreshes below this estimate. Selected-target pulls bypass the cutoff for tagging. Mouseover Pain uses the hovered enemy’s estimate. |
+| Devouring Plague minimum target life (seconds) | 0 (0–30) | Raise to skip short-lived targets in Shadowform. At 0, dying enemies remain eligible for Plague. |
 | Maintain party buffs | On | Buff nearby allies between pulls with Fortitude, Divine Spirit and enabled Shadow Protection. Turn off for self-buffing only. |
 | Maintain Shadow Protection | Off | Maintain Shadow Protection between pulls on yourself and, with party buffs enabled, on allies. |
 | Mind Blast minimum enemy health percent | 0% (0–100%) | Start Mind Blast only at or above this enemy health. For example, 30% permits it at 30–100% and skips it below 30%. Applies to the opener and later casts, plus opener Inner Focus preparation. 0 removes the HP limit; Skip Mind Blast overrides it. Does not cancel a cast already started. |
@@ -176,6 +178,7 @@ Tank Mending follows the direct heals while stationary.
 | --- | --- | --- |
 | Conserve below mana percent | 30% (0–50%) | Limits Nova and tank upkeep to the cases described above. Defers Mending, optional party Renew and moving top-ups. In combat, also defers Inner Fire and Fear Ward. Direct heals, Prayer of Healing and moving rescue Renew stay eligible. |
 | Mana-spending damage | Off | Allow Death, Pain and Smite in combat when both damage health/mana conditions pass. Wand is independent. |
+| Shadow Word Pain minimum target life (seconds) | 9 (0–30) | Skip optional Pain below this estimate. Set to 0 to use the existing health and mana rules alone. |
 | Shadow Word: Death enemy health limit (HP) | 300 HP (0–5000) | With mana-spending damage enabled, try Death before Pain and Smite when the selected enemy is in combat and at or below this remaining HP. Requires your current health above 50%. Enter 0 to disable Death. |
 | DPS minimum group health percent | 90% (0–100%) | You and living members within 40 yards must meet this threshold on current HP for Death, Pain, Smite, a new wand attack, an enemy purge or an in-combat Fear Ward. Hostile actions skip recognized crowd control. An active wand attack continues under the client's usual rules. |
 | DPS minimum mana percent | 60% (50–100%) | Mana to keep after Death, Pain, Smite or an enemy Dispel Magic. Wand filler has no mana requirement. |
@@ -253,11 +256,15 @@ channels. Fade handles high threat.
 | Use below 20% (Early Demise) | Off | Also allow Death strictly below 20% enemy health, including when the absolute limit is 0. Enable for the talent. Both execute rules require the priest’s health floor. |
 | Minimum priest health percent for Death | 50% (50–100%) | Death requires your current health to be above 50% and at least the selected minimum. A failed kill from 51% leaves 21% before other damage. Raise the minimum for heavy incoming damage. |
 | Mouseover Pain and Death in AoE | On | With AoE on, hover an uncontrolled enemy fighting your party to execute it under your Death settings or apply missing Pain. Bind each spell for mouseover. |
+| Shadow Word Pain minimum target life (seconds) | 9 (0–30) | Check the selected or hovered enemy’s own estimate before applying Pain. |
+| Devouring Plague minimum target life (seconds) | 0 (0–30) | Raise to skip short-lived targets. Leave at 0 to allow Devouring Contagion to spread Plague from a dying enemy. AoE must be on. |
 | Maintain party buffs | On | Buff nearby allies between pulls with Fortitude, Divine Spirit and enabled Shadow Protection. Turn off for self-buffing only. |
 | Maintain Shadow Protection | Off | Maintain Shadow Protection between pulls on yourself and, with party buffs enabled, on allies. |
 | Interrupt with Silence | Off | Leave off for assigned manual kicks. Enable to interrupt the selected enemy's first eligible cast, including during Mind Flay. |
 
 ### Shared controls and bindings
+
+Minimum target life uses the enemy’s estimated seconds remaining. A spell is eligible at the cutoff or when the estimate is unknown. Set a slider to 0 to disable its lifetime check. Existing DoTs continue ticking.
 
 By default, all three profiles automatically cleanse you and group members within 30 yards
 using member bindings. Dispel Magic handles harmful magic. For disease, the
