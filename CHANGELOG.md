@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Added a default-on **Use time-to-die estimates** setting to all three Priest profiles. Turning it off bypasses every enemy lifetime check.
+
+- Added optional mouseover wand shots for hostile totems in all three Priest profiles. They use the Mind Vision mouseover binding and take priority over healing and damage when the wand is idle.
+
+- Solo Levelling and Shadow Dungeon DPS skip hovered totems for Shadow Word: Pain and Shadow Word: Death.
+
+- Selected-target wand fallback is enabled by default in all three Priest profiles and runs after eligible spells. Solo and Dungeon Heal keep their wand filler preference. Dungeon Heal's fallback works with mana-spending damage off when the party meets its group-health threshold.
+
 - Added minimum target life sliders for Shadow Word: Pain in all three Priest profiles and Devouring Plague in Solo Levelling and Shadow Dungeon DPS. Pain defaults to 9 seconds and Plague to 0. Solo pulling with Pain still tags immediately.
 
 - Dungeon Heal reserves Divine Grace for detected tanks while moving or stationary.

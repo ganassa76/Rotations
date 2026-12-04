@@ -61,7 +61,7 @@ Fortitude skips anyone with Camp Benefits.
 | Maintain party buffs | On | Buff nearby allies between pulls with Fortitude, Divine Spirit and enabled Shadow Protection. Turn off for self-buffing only. |
 | Maintain Shadow Protection | Off | Maintain Shadow Protection between pulls on yourself and, with party buffs enabled, on allies. |
 | Mind Blast minimum enemy health percent | 0% (0–100%) | Start Mind Blast only at or above this enemy health. For example, 30% permits it at 30–100% and skips it below 30%. Applies to the opener and later casts, plus opener Inner Focus preparation. 0 removes the HP limit; Skip Mind Blast overrides it. Does not cancel a cast already started. |
-| Wand | Off | Requires a custom One Button Assist wand macro and binding. Enables wand filler and suppresses offensive Penance and Smite. Pain, Mind Blast, Death, Plague and Mind Flay remain eligible; Mind Flay can take the filler slot before the wand. |
+| Prefer wand filler | Off | Allow wand filler and skip Smite and offensive Penance. Mind Flay still precedes the wand in Shadowform. |
 | Emergency health percent | 35% (10–50%) | Below this, prioritise available self/party rescue spells. Most damage requires your health at or above it; Death also has its own minimum. |
 | Emergency Flash Heal interrupts slow heals | On | Let emergency self/party Flash Heal interrupt Heal or Lesser Heal when its emergency health condition passes. Off restores the previous protection for those casts; it does not disable emergency Flash Heal or change other interruption rules. |
 | Direct heal health percent | 50% (20–80%) | In combat, try Heal, then Lesser Heal, then Flash Heal below this health. Also controls the moving self-shield threshold. |
@@ -177,12 +177,12 @@ Tank Mending follows the direct heals while stationary.
 | Setting | Default (range) | What it controls |
 | --- | --- | --- |
 | Conserve below mana percent | 30% (0–50%) | Limits Nova and tank upkeep to the cases described above. Defers Mending, optional party Renew and moving top-ups. In combat, also defers Inner Fire and Fear Ward. Direct heals, Prayer of Healing and moving rescue Renew stay eligible. |
-| Mana-spending damage | Off | Allow Death, Pain and Smite in combat when both damage health/mana conditions pass. Wand is independent. |
+| Mana-spending damage | Off | Allow Death, Pain and Smite when group health and mana permit. |
 | Shadow Word Pain minimum target life (seconds) | 9 (0–30) | Skip optional Pain below this estimate. Set to 0 to use the existing health and mana rules alone. |
 | Shadow Word: Death enemy health limit (HP) | 300 HP (0–5000) | With mana-spending damage enabled, try Death before Pain and Smite when the selected enemy is in combat and at or below this remaining HP. Requires your current health above 50%. Enter 0 to disable Death. |
 | DPS minimum group health percent | 90% (0–100%) | You and living members within 40 yards must meet this threshold on current HP for Death, Pain, Smite, a new wand attack, an enemy purge or an in-combat Fear Ward. Hostile actions skip recognized crowd control. An active wand attack continues under the client's usual rules. |
 | DPS minimum mana percent | 60% (50–100%) | Mana to keep after Death, Pain, Smite or an enemy Dispel Magic. Wand filler has no mana requirement. |
-| Wand | Off | Requires a custom One Button Assist wand macro and binding. Enables healthy-group wand filler and suppresses Smite, including when paid damage is On. Pain remains eligible when paid damage is enabled. |
+| Prefer wand filler | Off | Skip Smite and allow wand filler even with mana-spending damage off. |
 | Automatic healing Inner Focus | On | In combat and outside Shadowform, use available Inner Focus for an emergency or immediately before a qualifying Prayer of Healing. Turning it off leaves paid Prayer available. |
 | Automatic Fade when holding threat | On | Allow Fade in combat when target threat is at least 3 or maximum nameplate threat is at least 2. |
 | Maintain party buffs | On | Buff nearby allies with Fortitude, Divine Spirit and enabled Shadow Protection while out of combat. Use group Prayers when they save mana. Turn off for self-buffing only. |
@@ -248,7 +248,7 @@ enemy fighting your party to execute it while keeping the boss selected. Otherwi
 maintain Pain and Plague on the kill target and cast Mind Blast when ready.
 Mouseover Pain can cover a second engaged enemy. Maintain
 Vampiric Embrace on the kill target and fill stationary gaps with full Mind Flay
-channels. Fade handles high threat.
+channels. With **Allow wand fallback** on, the wand goes after damage spells. Fade handles high threat.
 
 | Setting | Default | When to adjust it |
 | --- | --- | --- |
@@ -264,7 +264,15 @@ channels. Fade handles high threat.
 
 ### Shared controls and bindings
 
-Minimum target life uses the enemy’s estimated seconds remaining. A spell is eligible at the cutoff or when the estimate is unknown. Set a slider to 0 to disable its lifetime check. Existing DoTs continue ticking.
+**Use time-to-die estimates** defaults On under **Damage** in all three profiles.
+Turn it off to bypass every enemy lifetime check. It covers Pain and Plague in
+Solo Levelling, optional damage from Pain in Dungeon Heal, and Pain, Plague,
+Mind Blast and Mind Flay in Shadow Dungeon DPS.
+
+With estimates enabled, the DoT sliders allow applications at the cutoff or when
+the estimate is unknown. A slider of 0 disables its own cutoff. Shadow Dungeon
+DPS also uses an estimate longer than Mind Blast's cast time or Mind Flay's
+tick time for those spells. Existing DoTs continue ticking.
 
 By default, all three profiles automatically cleanse you and group members within 30 yards
 using member bindings. Dispel Magic handles harmful magic. For disease, the
@@ -284,8 +292,24 @@ it is not a master switch for every buff or healing action.
 Spells need working bindings for the intended recipient. The healer uses general
 member cycling, while levelling party assistance uses party cycling; neither
 profile creates missing bindings. Mouseover healing/resurrection needs the
-matching mouseover bindings. Leave Wand Off unless you have configured the custom
-One Button Assist macro. A missing-keybind message is a setup issue to investigate,
+matching mouseover bindings.
+
+| Wand setting | Default | Setup and behavior |
+| --- | --- | --- |
+| Allow wand fallback | On | Equip a wand and bind a selected-target Shoot macro to **One Button Assist**. If you use that key for another action, turn this off and leave **Prefer wand filler** off where available. Filler can start within 30 yards while you and the selected enemy are in combat. Dungeon Heal also checks its group-health threshold and can wand with mana-spending damage off. |
+| Wand mouseover totems | On | Requires a wand and the **Mind Vision @mouseover** macro below. Turn this off if you use that binding to cast Mind Vision. A living, attackable enemy totem within 30 yards takes priority over healing and damage. Outside combat, the shot can start a pull if Auto Combat is enabled. |
+
+For totems, keep the **Mind Vision @mouseover** binding and use this cast line in its macro.
+
+```text
+/cast [@mouseover,harm,nodead] Shoot
+```
+
+Both wand actions wait until you are stationary, between casts and channels,
+and the wand is idle. The first shot from the Mind Vision binding hits the
+hovered unit. Subsequent automatic shots can follow your selected enemy.
+
+A missing-keybind message is a setup issue to investigate,
 not something a higher health threshold fixes.
 
 ## Release status

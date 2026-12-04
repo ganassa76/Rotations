@@ -6,13 +6,14 @@ spec: 5
 description: Priest levelling for levels 1-60. Plague and Mind Flay require Shadowform; leave it manually to heal.
 
 variables:
-  pain_lifetime: "!player.combat|!target.combat|target.time_to_die<=0|target.time_to_die>=config.pain_min_ttd"
-  plague_lifetime: target.time_to_die<=0|target.time_to_die>=config.plague_min_ttd
+  pain_lifetime: "!config.use_ttd|!player.combat|!target.combat|target.time_to_die<=0|target.time_to_die>=config.pain_min_ttd"
+  plague_lifetime: "!config.use_ttd|target.time_to_die<=0|target.time_to_die>=config.plague_min_ttd"
   party_buff_window: config.buff_party&!player.combat&!player.channeling&!target.combat
   missing_fortitude: group.count(cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any)
   missing_spirit: group.count(cycle.range<=30&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any)
   missing_shadow_protection: group.count(cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.prayer_of_shadow_protection.down.any)
   death_allowed: cooldown.shadow_word_death.ready&player.health.pct>30&player.health.pct>=config.death_min_hp&player.health.pct>=config.emergency_hp
+  target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.psychic_scream.up.any|debuff.fear.up.any|debuff.seduction.up.any
   mouseover_controlled: mouseover.debuff.polymorph.up.any|mouseover.debuff.shackle_undead.up.any|mouseover.debuff.sap.up.any|mouseover.debuff.freezing_trap.up.any|mouseover.debuff.hibernate.up.any|mouseover.debuff.repentance.up.any|mouseover.debuff.banish.up.any|mouseover.debuff.psychic_scream.up.any|mouseover.debuff.fear.up.any|mouseover.debuff.seduction.up.any
 
 lists:
@@ -23,6 +24,7 @@ lists:
     - call_action_list,name=sanity_checks
     # Allow shared control breakers before pausing subsequent actions.
     - return,if=player.stunned|player.feared|player.incapacitated|player.charmed
+    - mind_vision.mouseover,delay=3000,if=config.wand_mouseover_totems&state.rotation&!state.blocked_inputs&!player.dead&!mounted&(player.combat|!config.auto_combat.has(0))&mouseover.exists&mouseover.totem&mouseover.enemy&mouseover.attackable&mouseover.alive&mouseover.range<=30&!player.moving&!player.casting&!player.channeling&swing.ranged.remains=9999
     - call_action_list,name=auto_target_ranged
     - heal,range_check=none,if=!player.combat&player.health.effective.pct<config.ooc_heal_hp&!player.moving&!buff.shadowform.up
     - lesser_heal,range_check=none,if=!player.combat&player.health.effective.pct<config.ooc_heal_hp&!player.moving&!buff.shadowform.up
@@ -53,14 +55,14 @@ lists:
     - flash_heal,cycle=party,cycle_order=health.pct,if=player.combat&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.party_heal_hp&!player.moving&!buff.shadowform.up
     - renew,cycle=party,cycle_order=health.pct,if=player.combat&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.party_heal_hp&!cycle.buff.renew.up&!buff.shadowform.up
     - power_word_shield,range_check=none,if=player.moving&player.health.pct<config.self_heal_hp&!player.debuff.weakened_soul.up.any&!buff.power_word_shield.up.any
-    - shadow_word_death.mouseover,if=var.death_allowed&player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.combat&!var.mouseover_controlled&((config.death_target_hp_absolute>0&mouseover.health.current<=config.death_target_hp_absolute)|(config.death_under_20&mouseover.health.pct<20))
+    - shadow_word_death.mouseover,if=var.death_allowed&player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&!mouseover.totem&mouseover.combat&!var.mouseover_controlled&((config.death_target_hp_absolute>0&mouseover.health.current<=config.death_target_hp_absolute)|(config.death_under_20&mouseover.health.pct<20))
     - shadow_word_death,if=var.death_allowed&target.enemy&((config.death_target_hp_absolute>0&target.health.current<=config.death_target_hp_absolute)|(config.death_under_20&target.health.pct<20))
     - call_action_list,name=ooc_buffs,if=player.combat
     - call_action_list,name=moving,if=player.moving
     - shadow_word_pain,if=target.enemy&(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&player.health.pct>=config.emergency_hp&var.pain_lifetime
     - inner_focus,range_check=none,if=!player.moving&!config.skip_mind_blast&target.health.pct>=config.mind_blast_min_target_hp&action.inner_focus.known&action.inner_focus.ready&!buff.inner_focus.up&cooldown.mind_blast.ready&!player.combat&target.enemy&player.health.pct>=config.emergency_hp
     - mind_blast,if=!player.moving&!config.skip_mind_blast&target.health.pct>=config.mind_blast_min_target_hp&cooldown.mind_blast.ready&!player.combat&target.enemy&player.health.pct>=config.emergency_hp
-    - shadow_word_pain.mouseover,range_check=mouseover,if=player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.range<=30&!mouseover.debuff.shadow_word_pain.up&!var.mouseover_controlled&player.health.pct>=config.emergency_hp&(mouseover.time_to_die<=0|mouseover.time_to_die>=config.pain_min_ttd)
+    - shadow_word_pain.mouseover,range_check=mouseover,if=player.combat&mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&!mouseover.totem&mouseover.range<=30&!mouseover.debuff.shadow_word_pain.up&!var.mouseover_controlled&player.health.pct>=config.emergency_hp&(!config.use_ttd|mouseover.time_to_die<=0|mouseover.time_to_die>=config.pain_min_ttd)
     # Vampiric Embrace is a target debuff.
     - vampiric_embrace,if=target.enemy&player.combat&!debuff.vampiric_embrace.up&player.health.pct>=config.emergency_hp
     - devouring_plague,if=cooldown.devouring_plague.ready&target.enemy&!debuff.devouring_plague.up&buff.shadowform.up&player.health.pct>=config.emergency_hp&var.plague_lifetime
@@ -69,7 +71,7 @@ lists:
     - mind_flay,if=!player.moving&target.enemy&buff.shadowform.up&player.health.pct>=config.emergency_hp
     - smite,if=!player.moving&target.enemy&!config.wand&player.health.pct>=config.emergency_hp
     # Avoid toggling the modified One Button Assist macro while wanding.
-    - one_button_assist,range_check=none,if=player.combat&target.enemy&target.alive&target.attackable&target.range<=30&config.wand&!player.moving&!player.casting&!player.channeling&!buff.drink.up&!buff.food.up&swing.ranged.remains=9999
+    - one_button_assist,range_check=none,if=(config.wand|config.wand_fallback)&player.combat&target.combat&target.enemy&target.alive&target.attackable&!var.target_controlled&target.range<=30&!player.moving&!player.casting&!player.channeling&!buff.drink.up&!buff.food.up&swing.ranged.remains=9999
   # Schedule friendly dispels here instead of during shared sanity checks.
   auto_dispel: []
   friendly_dispels:
@@ -99,6 +101,18 @@ lists:
     - holy_nova,range_check=none,if=enemies.combat.10y>=2&!buff.shadowform.up&config.auto_holy_nova&player.health.pct>=config.emergency_hp
 
 config:
+  wand_mouseover_totems:
+    section: Utility
+    label: Wand mouseover totems
+    description: Prioritise a shot at a hovered enemy totem. Requires the Mind Vision mouseover wand macro.
+    type: checkbox
+    default: true
+  wand_fallback:
+    section: Mana
+    label: Allow wand fallback
+    description: Use the selected-target One Button Assist wand macro when no higher-priority action qualifies.
+    type: checkbox
+    default: true
   buff_party:
     section: Buffs
     label: Maintain party buffs
@@ -111,6 +125,12 @@ config:
     description: Maintain Shadow Protection between pulls on yourself and, with party buffs enabled, on allies.
     type: checkbox
     default: false
+  use_ttd:
+    section: Damage
+    label: Use time-to-die estimates
+    description: Use enemy lifetime estimates to skip short-lived targets. Turn off to bypass this profile's lifetime checks.
+    type: checkbox
+    default: true
   pain_min_ttd:
     section: Damage
     label: Shadow Word Pain minimum target life (seconds)
@@ -143,8 +163,8 @@ config:
     default: 0
   wand:
     section: Mana
-    label: Wand
-    description: Requires a custom One Button Assist wand macro. Use as combat filler; suppress offensive Penance and Smite.
+    label: Prefer wand filler
+    description: Allow wand filler and skip Smite and offensive Penance. Requires the custom One Button Assist wand macro.
     type: checkbox
     default: false
   emergency_flash_interrupt:

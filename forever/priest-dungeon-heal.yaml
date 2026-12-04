@@ -27,6 +27,7 @@ lists:
     - call_action_list,name=sanity_checks
     # Allow shared control breakers before pausing subsequent actions.
     - return,if=player.stunned|player.feared|player.incapacitated|player.charmed
+    - mind_vision.mouseover,delay=3000,if=config.wand_mouseover_totems&state.rotation&!state.blocked_inputs&!player.dead&!mounted&(player.combat|!config.auto_combat.has(0))&mouseover.exists&mouseover.totem&mouseover.enemy&mouseover.attackable&mouseover.alive&mouseover.range<=30&!player.moving&!player.casting&!player.channeling&swing.ranged.remains=9999
     # Emergency Shadowform cancellation still needs in-game verification.
     - shadowform,range_check=none,ignore_queue=true,interrupt=true,if=action.shadowform.known&action.shadowform.ready&buff.shadowform.up&player.combat&group.count(cycle.range<=40&cycle.health.pct<config.emergency_hp)>0
     - return,if=player.channeling
@@ -70,7 +71,7 @@ lists:
     - dispel_magic,if=config.automatic_dispels&config.purge_enemy_magic&var.damage_allowed&target.combat&target.range<=30&target.purgeable.magic&!player.casting&(mana-action.dispel_magic.cost)*100>=mana.max*config.dps_mana_pct
     - call_action_list,name=dps_list,if=config.auto_damage&var.damage_allowed
     # Avoid toggling the modified One Button Assist macro while wanding.
-    - one_button_assist,range_check=none,if=config.wand&var.damage_allowed&target.range<=30&!player.moving&!player.casting&!player.channeling&!buff.drink.up&!buff.food.up&swing.ranged.remains=9999
+    - one_button_assist,range_check=none,if=(config.wand|config.wand_fallback)&var.damage_allowed&target.combat&target.range<=30&!player.moving&!player.casting&!player.channeling&!buff.drink.up&!buff.food.up&swing.ranged.remains=9999
   # Schedule friendly dispels here instead of during shared sanity checks.
   auto_dispel: []
   friendly_dispels:
@@ -92,7 +93,7 @@ lists:
     - shadow_protection,cycle=members,cycle_order=health.pct,if=config.shadow_protection&config.buff_party&cycle.buff.shadow_protection.down.any&cycle.buff.prayer_of_shadow_protection.down.any&cycle.range<=30
   dps_list:
     - shadow_word_death,if=config.death_target_hp_absolute>0&target.combat&target.health.current<=config.death_target_hp_absolute&player.health.pct>50&(mana-action.shadow_word_death.cost)*100>=mana.max*config.dps_mana_pct
-    - shadow_word_pain,if=!debuff.shadow_word_pain.up&(mana-action.shadow_word_pain.cost)*100>=mana.max*config.dps_mana_pct&(target.time_to_die<=0|target.time_to_die>=config.pain_min_ttd)
+    - shadow_word_pain,if=!debuff.shadow_word_pain.up&(mana-action.shadow_word_pain.cost)*100>=mana.max*config.dps_mana_pct&(!config.use_ttd|target.time_to_die<=0|target.time_to_die>=config.pain_min_ttd)
     - smite,if=!player.moving&!config.wand&(mana-action.smite.cost)*100>=mana.max*config.dps_mana_pct
   mouseover_heal:
     - penance.mouseover,if=cooldown.penance.ready&mouseover.health.effective.pct<config.penance_hp&!player.moving
@@ -120,10 +121,22 @@ lists:
     - renew,cycle=members,cycle_order=health.pct,if=config.auto_party_renew&mana.pct>=config.mana_conserve_pct&cycle.range<=40&cycle.health.effective.pct<config.moving_topup_renew_hp&!cycle.buff.renew.up
 
 config:
+  wand_mouseover_totems:
+    section: Utility
+    label: Wand mouseover totems
+    description: Prioritise a shot at a hovered enemy totem. Requires the Mind Vision mouseover wand macro.
+    type: checkbox
+    default: true
+  wand_fallback:
+    section: Mana
+    label: Allow wand fallback
+    description: Use the selected-target One Button Assist wand macro when no higher-priority action qualifies.
+    type: checkbox
+    default: true
   wand:
     section: Mana
-    label: Wand
-    description: Requires a custom One Button Assist wand macro. Use as filler while the group is healthy; suppress Smite.
+    label: Prefer wand filler
+    description: Skip Smite and allow wand filler even with mana-spending damage off. Requires the custom One Button Assist wand macro.
     type: checkbox
     default: false
   mouseover_healing:
@@ -321,6 +334,12 @@ config:
     min: 0
     max: 50
     default: 30
+  use_ttd:
+    section: Damage
+    label: Use time-to-die estimates
+    description: Use enemy lifetime estimates to skip short-lived targets. Turn off to bypass this profile's lifetime checks.
+    type: checkbox
+    default: true
   pain_min_ttd:
     section: Damage
     label: Shadow Word Pain minimum target life (seconds)
@@ -332,7 +351,7 @@ config:
   auto_damage:
     section: Damage
     label: Mana-spending damage
-    description: Allow Death, Pain and Smite while the group is healthy. Wand remains independent.
+    description: Allow Death, Pain and Smite while the group is healthy and mana permits.
     type: checkbox
     default: false
   death_target_hp_absolute:
