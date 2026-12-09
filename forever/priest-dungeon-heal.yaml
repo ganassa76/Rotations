@@ -9,7 +9,7 @@ variables:
   party_buff_window: config.buff_party&!target.combat
   missing_fortitude: group.count(cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any)
   missing_spirit: group.count(cycle.range<=30&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any)
-  missing_shadow_protection: group.count(cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.prayer_of_shadow_protection.down.any)
+  missing_shadow_protection: group.count(cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any)
   target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.psychic_scream.up.any|debuff.fear.up.any|debuff.seduction.up.any
   group_healthy: group.count(cycle.range<=40&cycle.health.pct<config.dps_above_hp)=0
   damage_allowed: player.combat&target.enemy&target.alive&target.attackable&!var.target_controlled&var.group_healthy
@@ -17,7 +17,13 @@ variables:
   emergency_member_flash_allowed: "!player.moving&player.casting.spell_id!=402174&player.casting.spell_id!=1240720&player.casting.spell_id!=1240721&player.casting.spell_id!=1316995&var.flash_interrupt_allowed"
   conserving_mana: mana.pct<config.mana_conserve_pct
   prayer_needed: "!player.moving&group.count(cycle.health.effective.pct<config.poh_hp&cycle.range<=40)>=config.poh_count"
-  nova_needed: config.auto_holy_nova&player.combat&group.count(cycle.health.effective.pct<config.holy_nova_hp&cycle.range<=10)>=config.poh_count&(!var.conserving_mana|group.count(cycle.health.effective.pct<config.emergency_hp&cycle.range<=10)>=config.poh_count)
+  healing_focus_ready: "config.auto_inner_focus&player.combat&!player.moving&!player.casting&!player.channeling&!player.silenced&buff.shadowform.down&buff.inner_focus.down&action.inner_focus.ready"
+  nova_visible_cc: "nameplates.debuff.polymorph.count.any>0|nameplates.debuff.28270.count.any>0|nameplates.debuff.28271.count.any>0|nameplates.debuff.28272.count.any>0|\
+    nameplates.debuff.sap.count.any>0|nameplates.debuff.shackle_undead.count.any>0|nameplates.debuff.hibernate.count.any>0|nameplates.debuff.repentance.count.any>0|\
+    nameplates.debuff.3355.count.any>0|nameplates.debuff.14308.count.any>0|nameplates.debuff.14309.count.any>0|\
+    nameplates.debuff.banish.count.any>0|nameplates.debuff.fear.count.any>0|nameplates.debuff.psychic_scream.count.any>0|nameplates.debuff.seduction.count.any>0|nameplates.debuff.gouge.count.any>0|nameplates.debuff.blind.count.any>0"
+  nova_area_clear: "state.aoe&enemies.10y=enemies.combat.10y&(enemies.10y=0|!var.nova_visible_cc)"
+  nova_needed: config.auto_holy_nova&player.combat&var.nova_area_clear&group.count(cycle.health.effective.pct<config.holy_nova_hp&cycle.range<=10)>=config.poh_count&(!var.conserving_mana|group.count(cycle.health.effective.pct<config.emergency_hp&cycle.range<=10)>=config.poh_count)
 
 lists:
   main:
@@ -42,7 +48,6 @@ lists:
     - heal,cycle=members,cycle_order=player_first,interrupt=true,if=cycle.is_player&cycle.health.effective.pct<config.emergency_heal_hp&!player.moving&player.casting.spell_id!=2061&player.casting.spell_id!=9472&player.casting.spell_id!=9473&player.casting.spell_id!=9474&player.casting.spell_id!=10915&player.casting.spell_id!=10916&player.casting.spell_id!=10917&player.casting.spell_id!=2050&player.casting.spell_id!=2052&player.casting.spell_id!=2053
     - lesser_heal,cycle=members,cycle_order=player_first,interrupt=true,if=config.use_lesser_heal&cycle.is_player&cycle.health.effective.pct<config.emergency_lesser_heal_hp&!player.moving&player.casting.spell_id!=2061&player.casting.spell_id!=9472&player.casting.spell_id!=9473&player.casting.spell_id!=9474&player.casting.spell_id!=10915&player.casting.spell_id!=10916&player.casting.spell_id!=10917&player.casting.spell_id!=2054&player.casting.spell_id!=2055&player.casting.spell_id!=6063&player.casting.spell_id!=6064
     # Emergency healing ignores the mana-conservation floor.
-    - inner_focus,range_check=none,if=action.inner_focus.known&action.inner_focus.ready&config.auto_inner_focus&player.combat&!buff.shadowform.up&group.count(cycle.health.effective.pct<config.emergency_hp&cycle.range<=40)>0
     - power_word_shield,cycle=members,cycle_order=health.pct,interrupt=true,if=cycle.range<=40&cycle.health.pct<config.emergency_shield_hp&!cycle.debuff.weakened_soul.up.any&!cycle.buff.power_word_shield.up.any
     - divine_grace,cycle=tanks,cycle_order=health.pct,interrupt=true,if=cooldown.divine_grace.ready&cycle.range<=40&cycle.health.effective.pct<config.divine_grace_hp&cycle.health.pct<50&!cycle.is_player
     - penance,cycle=members,cycle_order=health.pct,interrupt=true,if=cooldown.penance.ready&cycle.range<=40&cycle.health.effective.pct<config.emergency_penance_hp&!player.moving&player.casting.spell_id!=2061&player.casting.spell_id!=9472&player.casting.spell_id!=9473&player.casting.spell_id!=9474&player.casting.spell_id!=10915&player.casting.spell_id!=10916&player.casting.spell_id!=10917&player.casting.spell_id!=2054&player.casting.spell_id!=2055&player.casting.spell_id!=6063&player.casting.spell_id!=6064&player.casting.spell_id!=2050&player.casting.spell_id!=2052&player.casting.spell_id!=2053
@@ -52,13 +57,14 @@ lists:
     - call_action_list,name=friendly_dispels,if=config.automatic_dispels&!player.moving&!player.casting
     # Emergency healing takes priority over mouseover requests.
     - call_action_list,name=mouseover_heal,if=config.mouseover_healing&mouseover.exists&mouseover.friendly&mouseover.unitframe&mouseover.alive&mouseover.range<=40
-    - inner_focus,range_check=none,if=var.prayer_needed&config.auto_inner_focus&player.combat&!buff.shadowform.up&buff.inner_focus.down&action.inner_focus.ready&action.prayer_of_healing.known&cooldown.prayer_of_healing.ready
+    - inner_focus,off_gcd=false,range_check=none,if=var.healing_focus_ready&var.prayer_needed&action.prayer_of_healing.known&!action.prayer_of_healing.blocked&cooldown.prayer_of_healing.ready
     - prayer_of_healing,cycle=members,cycle_order=player_first,if=var.prayer_needed&cycle.range<=40
     - holy_nova,range_check=none,if=!player.moving&var.nova_needed
     - call_action_list,name=routine_shields,if=player.combat&!player.moving
     - penance,cycle=members,cycle_order=health.pct,if=cooldown.penance.ready&cycle.range<=40&cycle.health.effective.pct<config.penance_hp&!player.moving
     - flash_heal,cycle=members,cycle_order=health.pct,if=config.holy_binding&!player.moving&player.health.effective.pct<config.flash_hp&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.flash_hp
     - flash_heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.flash_hp&!player.moving
+    - inner_focus,off_gcd=false,range_check=none,if=var.healing_focus_ready&action.greater_heal.known&!action.greater_heal.blocked&cooldown.greater_heal.ready&group.count(cycle.range<=40&cycle.health.effective.pct<config.greater_heal_hp)>0
     - greater_heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.greater_heal_hp&!player.moving
     - call_action_list,name=tank_renew,if=player.combat
     - heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.heal_hp&!player.moving
@@ -75,9 +81,12 @@ lists:
   # Schedule friendly dispels here instead of during shared sanity checks.
   auto_dispel: []
   friendly_dispels:
-    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic
-    - abolish_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.buff.abolish_disease.down.any
-    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.buff.abolish_disease.down.any
+    # Polymorph, Fear, Hammer of Justice and Freezing Trap.
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.tank&cycle.range<=30&cycle.dispelable.magic&(cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any)
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=30&cycle.dispelable.magic&(cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any)
+    # Diseased Spit, Volatile Infection and Cadaver Worms.
+    - abolish_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&(cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any)&cycle.buff.abolish_disease.down.any
+    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&(cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any)&cycle.buff.abolish_disease.down.any
   auto_rez:
     - resurrection.mouseover,if=config.auto_rez&mouseover.dead&mouseover.friendly&mouseover.unitframe&!player.moving
   ooc_buffs:
@@ -89,11 +98,11 @@ lists:
     - divine_spirit,cycle=members,cycle_order=player_first,if=cycle.is_player&buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any
     - divine_spirit,cycle=members,cycle_order=health.pct,if=config.buff_party&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any&cycle.range<=30
     - prayer_of_shadow_protection,cycle=members,cycle_order=player_first,if=cycle.is_player&var.party_buff_window&config.shadow_protection&action.prayer_of_shadow_protection.ready&var.missing_shadow_protection>=2&action.prayer_of_shadow_protection.cost<var.missing_shadow_protection*action.shadow_protection.cost
-    - shadow_protection,cycle=members,cycle_order=player_first,if=cycle.is_player&config.shadow_protection&buff.shadow_protection.down.any&cycle.buff.prayer_of_shadow_protection.down.any
-    - shadow_protection,cycle=members,cycle_order=health.pct,if=config.shadow_protection&config.buff_party&cycle.buff.shadow_protection.down.any&cycle.buff.prayer_of_shadow_protection.down.any&cycle.range<=30
+    - shadow_protection,cycle=members,cycle_order=player_first,if=cycle.is_player&config.shadow_protection&buff.shadow_protection.down.any&cycle.buff.27683.down.any
+    - shadow_protection,cycle=members,cycle_order=health.pct,if=config.shadow_protection&config.buff_party&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any&cycle.range<=30
   dps_list:
     - shadow_word_death,if=config.death_target_hp_absolute>0&target.combat&target.health.current<=config.death_target_hp_absolute&player.health.pct>50&(mana-action.shadow_word_death.cost)*100>=mana.max*config.dps_mana_pct
-    - shadow_word_pain,if=!debuff.shadow_word_pain.up&(mana-action.shadow_word_pain.cost)*100>=mana.max*config.dps_mana_pct&(!config.use_ttd|target.time_to_die<=0|target.time_to_die>=config.pain_min_ttd)
+    - shadow_word_pain,if=(debuff.shadow_word_pain.down|debuff.shadow_word_pain.remains<2)&(mana-action.shadow_word_pain.cost)*100>=mana.max*config.dps_mana_pct&(!config.use_ttd|target.time_to_die<=0|target.time_to_die>=config.pain_min_ttd)
     - smite,if=!player.moving&!config.wand&(mana-action.smite.cost)*100>=mana.max*config.dps_mana_pct
   mouseover_heal:
     - penance.mouseover,if=cooldown.penance.ready&mouseover.health.effective.pct<config.penance_hp&!player.moving
@@ -104,7 +113,7 @@ lists:
   routine_shields:
     - power_word_shield,cycle=members,cycle_order=health.pct,if=cycle.range<=40&!cycle.buff.power_word_shield.up.any&!cycle.debuff.weakened_soul.up.any&((cycle.tank&cycle.health.pct<config.tank_shield_hp&(!var.conserving_mana|player.moving&cycle.health.effective.pct<config.moving_renew_hp))|(!cycle.tank&!var.conserving_mana&cycle.health.pct<config.party_shield_hp&cycle.health.effective.pct<config.party_shield_hp))
   tank_mending:
-    - prayer_of_mending,cycle=tanks,cycle_order=health.pct,if=!var.conserving_mana&cycle.range<=40&!cycle.buff.prayer_of_mending.up&group.count(cycle.buff.prayer_of_mending.up)=0&cycle.health.effective.pct<=config.prayer_of_mending_hp
+    - prayer_of_mending,cycle=tanks,cycle_order=health.pct,if=!var.conserving_mana&cycle.range<=40&cycle.health.effective.pct<=config.prayer_of_mending_hp
   tank_renew:
     - renew,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.renew_hp&(!var.conserving_mana|cycle.health.effective.pct<config.moving_renew_hp)&!cycle.buff.renew.up
   moving:
@@ -165,7 +174,7 @@ config:
   emergency_hp:
     section: Healing
     label: Emergency support health percent
-    description: Used for emergency Shadowform, Inner Focus and the low-mana injured count for Holy Nova.
+    description: Used for emergency Shadowform and the low-mana injured count for Holy Nova.
     type: slider
     min: 10
     max: 60
@@ -381,6 +390,7 @@ config:
   auto_inner_focus:
     section: Utility
     label: Automatic healing Inner Focus
+    description: Prepare Inner Focus immediately before a qualifying Prayer of Healing or Greater Heal.
     type: checkbox
     default: true
   auto_fade:
@@ -403,7 +413,7 @@ config:
   automatic_dispels:
     section: Utility
     label: Automatic dispels
-    description: Cleanse friendly magic and disease. Enemy Dispel Magic also requires Purge enemy magic.
+    description: Cleanse listed high-priority magic and disease debuffs on allies. Enemy Dispel Magic also requires Purge enemy magic.
     type: checkbox
     default: true
   purge_enemy_magic:
@@ -420,6 +430,6 @@ config:
   auto_holy_nova:
     section: Utility
     label: Automatic Holy Nova
-    description: Heal stacked injuries in combat. Turn off near enemies you need to leave untouched.
+    description: Heal stacked injuries in combat when AoE is enabled and nearby enemies are clear for Holy Nova.
     type: checkbox
     default: true

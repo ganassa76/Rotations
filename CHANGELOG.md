@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Check the active Prayer of Shadow Protection aura by spell ID before rebuffing in all Priest profiles.
+
+- Added Priest Holy Raid Heal for level 60, with a 16/35/0 build, Prayer of Mending on cooldown, Binding Heal, emergency-only shielding, and Inner Focus paired with Greater Heal.
+
+- Raid Heal maintains learned buffs between pulls, cleanses listed debuffs, and can maintain tank Fear Ward when enabled.
+
+- Shadow Word: Pain and Devouring Plague use a refresh window below two seconds. Shadow Dungeon DPS can cast Devouring Plague with either AoE setting.
+
+- Dungeon Heal can recast Prayer of Mending on cooldown. Inner Focus prepares a qualifying Prayer of Healing or Greater Heal.
+
+- Automatic Holy Nova checks nearby idle enemies and visible crowd control in Solo Levelling and Dungeon Heal.
+
+- Dungeon Heal cleanses listed magic debuffs on tanks before other allies.
+
+- All three Priest profiles now limit automatic friendly cleansing to listed crowd control and dangerous dungeon diseases. Routine slows are manual.
+
+- Solo Levelling and Shadow Dungeon DPS now have the same default-on **Automatic dispels** switch as Dungeon Heal.
+
 - Added a default-on **Use time-to-die estimates** setting to all three Priest profiles. Turning it off bypasses every enemy lifetime check.
 
 - Added optional mouseover wand shots for hostile totems in all three Priest profiles. They use the Mind Vision mouseover binding and take priority over healing and damage when the wand is idle.

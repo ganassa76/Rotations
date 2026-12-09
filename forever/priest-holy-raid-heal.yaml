@@ -1,0 +1,138 @@
+name: Priest Holy Raid Heal
+spec: 5
+description: Level 60 deep Holy raid healing with Prayer of Mending, spot healing and emergency shields.
+
+variables:
+  priest_needs_binding: player.health.effective.pct<config.binding_hp
+  healing_focus_ready: "!player.moving&buff.inner_focus.down&action.inner_focus.ready"
+  missing_fortitude: group.count(cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any)
+  missing_spirit: group.count(cycle.range<=30&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any)
+  missing_shadow_protection: group.count(cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any)
+
+lists:
+  main:
+    - return,if=!state.rotation|state.blocked_inputs|player.dead|mounted
+    - return,if=player.casting|player.channeling
+    - call_action_list,name=spell_queue
+    - return,if=buff.drink.up|buff.food.up
+    - call_action_list,name=anti_cc,if=player.cc
+    - return,if=player.stunned|player.feared|player.incapacitated|player.charmed|player.silenced
+    - inner_fire,range_check=none,if=!player.combat&buff.inner_fire.down.any
+    - call_action_list,name=ooc_buffs,if=!player.combat&!target.combat
+    - fear_ward,cycle=tanks,if=config.maintain_fear_ward&!player.combat&cycle.range<=30&cycle.buff.fear_ward.down.any
+    - return,if=!player.combat
+
+    - call_action_list,name=auto_heal
+    - desperate_prayer,range_check=none,if=player.health.effective.pct<config.emergency_hp
+    - divine_grace,cycle=tanks,cycle_order=health.pct,if=!cycle.is_player&cycle.range<=40&cycle.health.pct<50&cycle.health.effective.pct<config.emergency_hp
+    - power_word_shield,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.pct<config.emergency_hp&cycle.health.effective.pct<config.emergency_hp&cycle.debuff.weakened_soul.down.any&cycle.buff.power_word_shield.down.any
+    - binding_heal,cycle=members,cycle_order=health.pct,if=!player.moving&var.priest_needs_binding&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.binding_hp&(cycle.health.effective.pct<config.flash_hp|player.health.effective.pct<config.flash_hp)
+    - flash_heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.range<=40&cycle.health.effective.pct<config.flash_hp
+    - greater_heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.range<=40&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<config.greater_hp
+    - heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.range<=40&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<config.heal_hp
+    - renew,cycle=members,cycle_order=health.pct,if=player.moving&cycle.range<=40&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<config.moving_renew_hp&cycle.buff.renew.down
+
+    - call_action_list,name=friendly_dispels,if=config.automatic_dispels
+    - call_action_list,name=auto_mana
+    - fade,range_check=none,if=target.threat>=3|nameplates.threat.max>=2
+    - call_action_list,name=mending
+    - binding_heal,cycle=members,cycle_order=health.pct,if=!player.moving&var.priest_needs_binding&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.binding_hp
+    - inner_focus,off_gcd=false,range_check=none,if=var.healing_focus_ready&action.greater_heal.known&!action.greater_heal.blocked&cooldown.greater_heal.ready&group.count(cycle.range<=40&cycle.health.effective.pct<config.greater_hp)>0
+    - greater_heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.range<=40&cycle.health.effective.pct<config.greater_hp
+    - renew,cycle=members,cycle_order=health.pct,if=player.moving&cycle.range<=40&cycle.health.effective.pct<config.moving_renew_hp&cycle.buff.renew.down
+    - renew,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.tank_renew_hp&cycle.buff.renew.down
+    - heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.range<=40&cycle.health.effective.pct<config.heal_hp
+    - fear_ward,cycle=tanks,if=config.maintain_fear_ward&mana.pct>=30&group.count(cycle.range<=40&cycle.health.pct<90)=0&cycle.range<=30&cycle.buff.fear_ward.down.any
+
+  mending:
+    - prayer_of_mending,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40
+    - prayer_of_mending,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.heal_hp
+
+  friendly_dispels:
+    # Polymorph, Fear, Hammer of Justice and Freezing Trap.
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.tank&cycle.range<=30&cycle.dispelable.magic&(cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any)
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=30&cycle.dispelable.magic&(cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any)
+    # Diseased Spit, Volatile Infection and Cadaver Worms.
+    - abolish_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&(cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any)&cycle.buff.abolish_disease.down.any
+    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&(cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any)&cycle.buff.abolish_disease.down.any
+
+  ooc_buffs:
+    # Accept maintenance buffs from any Priest.
+    - prayer_of_fortitude,cycle=members,cycle_order=player_first,if=cycle.is_player&config.buff_party&action.prayer_of_fortitude.ready&var.missing_fortitude>=2&action.prayer_of_fortitude.cost<var.missing_fortitude*action.power_word_fortitude.cost
+    - power_word_fortitude,cycle=members,cycle_order=player_first,if=(cycle.is_player|config.buff_party)&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.range<=30&cycle.buff.1229741.down.any
+    - prayer_of_spirit,cycle=members,cycle_order=player_first,if=cycle.is_player&config.buff_party&action.prayer_of_spirit.ready&var.missing_spirit>=2&action.prayer_of_spirit.cost<var.missing_spirit*action.divine_spirit.cost
+    - divine_spirit,cycle=members,cycle_order=player_first,if=(cycle.is_player|config.buff_party)&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any&cycle.range<=30
+    - prayer_of_shadow_protection,cycle=members,cycle_order=player_first,if=cycle.is_player&config.buff_party&config.shadow_protection&action.prayer_of_shadow_protection.ready&var.missing_shadow_protection>=2&action.prayer_of_shadow_protection.cost<var.missing_shadow_protection*action.shadow_protection.cost
+    - shadow_protection,cycle=members,cycle_order=player_first,if=config.shadow_protection&(cycle.is_player|config.buff_party)&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any&cycle.range<=30
+
+config:
+  emergency_hp:
+    section: Healing
+    label: Emergency instants below health (%)
+    type: slider
+    min: 0
+    max: 50
+    default: 35
+  flash_hp:
+    section: Healing
+    label: Flash Heal below effective health (%)
+    type: slider
+    min: 0
+    max: 75
+    default: 50
+  binding_hp:
+    section: Healing
+    label: Binding Heal when both are below effective health (%)
+    type: slider
+    min: 0
+    max: 90
+    default: 65
+  greater_hp:
+    section: Healing
+    label: Greater Heal below effective health (%)
+    type: slider
+    min: 0
+    max: 95
+    default: 60
+  heal_hp:
+    section: Healing
+    label: Heal below effective health (%)
+    type: slider
+    min: 0
+    max: 95
+    default: 75
+  tank_renew_hp:
+    section: Healing
+    label: Tank Renew below effective health (%)
+    type: slider
+    min: 0
+    max: 100
+    default: 90
+  moving_renew_hp:
+    section: Healing
+    label: Moving Renew below effective health (%)
+    type: slider
+    min: 0
+    max: 90
+    default: 65
+  buff_party:
+    section: Buffs
+    label: Maintain raid buffs
+    type: checkbox
+    default: true
+  shadow_protection:
+    section: Buffs
+    label: Maintain Shadow Protection
+    type: checkbox
+    default: false
+  maintain_fear_ward:
+    section: Buffs
+    label: Maintain tank Fear Ward
+    type: checkbox
+    default: false
+  automatic_dispels:
+    section: Utility
+    label: Automatic dispels
+    description: Cleanse listed high-priority magic and disease debuffs on allies.
+    type: checkbox
+    default: true

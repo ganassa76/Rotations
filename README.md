@@ -6,6 +6,7 @@ Custom Priest rotations for **WoW Forever, levels 1–60**.
 | --- | --- |
 | Priest Levelling (`priest-levelling.yaml`) | Solo levelling with conditional Shadowform damage and healing support. |
 | Priest Dungeon Heal (`priest-dungeon-heal.yaml`) | Five-player dungeon healing, levels 1-60, including Penance and Prayer of Mending builds. |
+| Priest Holy Raid Heal (`priest-holy-raid-heal.yaml`) | Level 60 deep Holy raid healing with Prayer of Mending and emergency shields. |
 | Priest Shadow - Dungeon DPS (`priest-shadow-dungeon-dps.yaml`) | Level 60 five-player damage, with sustained boss damage, controlled multi-dotting and party mana support. |
 
 ## Setup
@@ -33,11 +34,12 @@ Mending and group-heal injured-member counts:
 For example, 60% current health plus a reported incoming heal worth 30% is 90%
 effective health, so a heal set below 75% is skipped. This relies on the incoming
 healing reported by the client. Prediction checks alone do not cancel a cast or
-remove a queued heal; emergency interruption rules are separate. Emergency Shield, fear,
-form/support triggers, damage gates
-and Death's survival checks still use actual health.
+remove a queued heal; emergency interruption rules are separate. Emergency
+Shield still checks current health, and the raid profile also requires low
+effective health. Fear, form/support triggers, damage gates and Death's
+survival checks still use current health.
 
-All three profiles compare mana costs before buffing a party between pulls.
+The profiles compare mana costs before buffing the group between pulls.
 For each buff, they count living members within 30 yards, including you, who
 lack both the single buff and its Prayer from any priest. Camp Benefits counts
 as Fortitude coverage. With **Maintain party buffs** on, the priest casts the
@@ -70,7 +72,7 @@ Fortitude skips anyone with Camp Benefits.
 | Out-of-combat heal health percent | 70% (0–95%) | Below this, try stationary Heal/Lesser Heal outside combat and Shadowform. Also sets the minimum health for automatically restoring Shadowform, including in combat. |
 | Shield in combat | On | Maintain your missing shield in combat whenever Weakened Soul permits, regardless of health. Turning it Off leaves emergency and low-health moving shields enabled. |
 | Emergency Psychic Scream | Off | Allow fear below your emergency health threshold with at least two combat enemies within 8 yards. Enable only when fleeing enemies will be safe. |
-| Automatic Holy Nova | Off | Allow Nova in the moving-action list with at least two combat enemies within 10 yards, outside Shadowform and above the emergency health floor. This list is called while moving. Enable only when nearby enemies are safe to hit. |
+| Automatic Holy Nova | Off | Allow Nova in the moving-action list with at least two combat enemies within 10 yards, outside Shadowform and above the emergency health floor. Requires AoE and passes the Holy Nova enemy safety checks below. |
 
 **Shadow Word: Death** has its own settings section:
 
@@ -133,7 +135,7 @@ you for 50% of the healing done.
 | Mouseover healing | Off | Allow direct heals, including Penance, on a living friendly unit frame within 40 yards. Emergency healing runs first. Mouseover uses the routine per-spell thresholds. |
 | Routine party Renew | Off | Enable general stationary party Renew and later moving top-ups. Does not disable tank Renew or the earlier moving rescue Renew. |
 | Holy Binding talented | On | Turn off if you lack the talent. When you and another member both need routine Flash Heal, prefer the ally. At the emergency Flash threshold, prefer an ally only if their effective health percentage is at or below yours. Desperate Prayer and your emergency Shield still come first. |
-| Emergency support health percent | 35% (10–60%) | Shadowform cancellation checks current health within 40 yards. Emergency Inner Focus and the low-mana Holy Nova count use effective health. |
+| Emergency support health percent | 35% (10–60%) | Shadowform cancellation checks current health within 40 yards. The low-mana Holy Nova count uses effective health. |
 | Emergency Flash Heal interrupts slow heals | On | Let emergency self/member Flash Heal interrupt Heal or Lesser Heal when its emergency health condition passes. Off restores the previous protection for those casts. Channel protection and other interruption rules remain unchanged. |
 | Desperate Prayer health percent | 35% (0–100%) | Your health threshold for self-rescue with Desperate Prayer. |
 | Emergency Power Word Shield health percent | 35% (0–100%) | Rescue shield threshold, respecting existing shields and Weakened Soul. |
@@ -153,7 +155,7 @@ you for 50% of the healing done.
 | Non-tank shield health percent | 80% (0–100%) | Shield an injured DPS or healer, including yourself, in combat when current and effective health are both below this setting and mana meets the conservation floor. An existing Shield or Weakened Soul from any priest blocks the cast. Set to 0 for emergency-only shielding on non-tanks. |
 | Prayer of Healing health percent | 70% (40–95%) | While stationary, check yourself first as the centre when enough members within 40 yards are below this effective health. Use available healing Inner Focus in combat or pay for Prayer when affordable. |
 | Holy Nova injured-member health percent | 70% (0–100%) | With Automatic Holy Nova on, count injured members within 10 yards in combat. Below the mana floor, the required count must also be below the emergency support threshold. While moving, eligible Nova precedes rescue Renew. |
-| Prayer of Mending maximum health percent | 100% (0–100%) | Tank upkeep allows Mending at or below this health, only when no member has an active Mending buff. Requires combat and the mana floor. |
+| Prayer of Mending maximum health percent | 100% (0–100%) | Tank upkeep allows Mending on cooldown at or below this health. Requires combat and the mana floor. |
 | Moving priority Renew health percent | 70% (0–100%) | Apply missing rescue Renew while moving below this effective health. Also limits low-mana tank Renew and moving tank Shield. |
 | Moving top-up Renew health percent | 80% (0–100%) | Later moving Renew top-ups below this health; requires routine party Renew and the mana floor. Can run between pulls. |
 | Group heal injured members | 3 (2–5) | Required injured-member count for both Prayer of Healing and automatic Holy Nova. |
@@ -172,6 +174,11 @@ routine Penance, Flash Heal and Greater Heal. While moving, routine Shield comes
 and before rescue Renew. Both paths shield the lowest-current-health eligible member.
 Tank Mending follows the direct heals while stationary.
 
+Automatic Holy Nova in Solo Levelling and Dungeon Heal requires AoE to be on.
+It skips if any detected enemy within 10 yards is idle. When enemies are nearby,
+recognized crowd control on visible enemy nameplates also blocks Nova. Nameplate
+checks can see farther than Nova's radius.
+
 **Mana, damage, buffs and utility:**
 
 | Setting | Default (range) | What it controls |
@@ -183,14 +190,14 @@ Tank Mending follows the direct heals while stationary.
 | DPS minimum group health percent | 90% (0–100%) | You and living members within 40 yards must meet this threshold on current HP for Death, Pain, Smite, a new wand attack, an enemy purge or an in-combat Fear Ward. Hostile actions skip recognized crowd control. An active wand attack continues under the client's usual rules. |
 | DPS minimum mana percent | 60% (50–100%) | Mana to keep after Death, Pain, Smite or an enemy Dispel Magic. Wand filler has no mana requirement. |
 | Prefer wand filler | Off | Skip Smite and allow wand filler even with mana-spending damage off. |
-| Automatic healing Inner Focus | On | In combat and outside Shadowform, use available Inner Focus for an emergency or immediately before a qualifying Prayer of Healing. Turning it off leaves paid Prayer available. |
+| Automatic healing Inner Focus | On | In combat, prepare Inner Focus immediately before a qualifying Prayer of Healing or Greater Heal. Turning it off leaves both heals available at their normal mana cost. |
 | Automatic Fade when holding threat | On | Allow Fade in combat when target threat is at least 3 or maximum nameplate threat is at least 2. |
 | Maintain party buffs | On | Buff nearby allies with Fortitude, Divine Spirit and enabled Shadow Protection while out of combat. Use group Prayers when they save mana. Turn off for self-buffing only. |
 | Maintain tank Fear Ward | Off | Apply a missing Ward to a detected tank within 30 yards before pulls. During combat, refresh it when group health and mana meet the configured thresholds. |
-| Automatic dispels | On | Turn off to stop automatic friendly magic and disease cleansing and enemy magic purges. |
+| Automatic dispels | On | Allow automatic cleansing of listed friendly debuffs and eligible enemy magic purges. Listed magic debuffs on tanks are cleansed first. |
 | Purge enemy magic | On | With Automatic dispels on, remove a purgeable magic buff from your selected enemy within 30 yards when it is already fighting. Uses the group-health and post-cast mana floors even with paid damage off. Bind Dispel Magic for the hostile current target as well as for friendly members. |
 | Maintain Shadow Protection | Off | Enable missing Shadow Protection on yourself and, when party buffs are enabled, other members. |
-| Automatic Holy Nova | On | Use learned Nova for stacked injuries under the conditions above. Turn off near crowd control or packs you want to leave untouched. |
+| Automatic Holy Nova | On | Use learned Nova for stacked injuries when AoE is on and the enemy safety checks above pass. |
 
 #### First dungeon checks
 
@@ -217,6 +224,58 @@ needs a separate observation of the active cast/channel and injured member.
    the remaining heals. This build has Holy Nova and lacks Prayer of Mending.
    When several members are injured, also verify Prayer of Healing's actual recipients.
 
+### Priest Holy Raid Heal
+
+For a 20-player progression raid at level 60, start with **16 Discipline /
+35 Holy / 0 Shadow**.
+
+| Discipline (16) | Points | Holy (35) | Points |
+| --- | --- | --- | --- |
+| Twin Disciplines | 5/5 | Improved Renew | 3/3 |
+| Silent Resolve | 3/3 | Holy Specialization | 5/5 |
+| Mental Strength | 4/5 | Divine Fury | 5/5 |
+| Inner Focus | 1/1 | Holy Nova | 1/1 |
+| Meditation | 3/3 | Inspiration | 3/3 |
+| | | Holy Reach | 2/2 |
+| | | Improved Healing | 3/3 |
+| | | Holy Binding | 1/1 |
+| | | Litany of Light | 2/2 |
+| | | Spirit of Redemption | 1/1 |
+| | | Spiritual Guidance | 5/5 |
+| | | Spiritual Healing | 3/3 |
+| | | Prayer of Mending | 1/1 |
+
+In the raid talent group, select **Priest Holy Raid Heal**, set **Keybinds >
+AutoBind > Focus binds** to **Raid**, and run **AutoBind**. Verify the raid
+focus assignment keys, the learned heals' `@focus` keys and the self-heals'
+`@player` keys. You can keep the boss selected.
+
+Emergency healing comes first. In combat, Prayer of Mending can recast on
+each cooldown, even while a previous Prayer is active. It checks in-range
+tanks by current health percentage first, then injured members.
+Binding Heal covers you and another injured ally in one cast. Greater Heal
+handles larger wounds and Heal handles smaller ones. Renew covers tank upkeep
+and injured members while you move. The profile lets an active cast or channel
+finish before starting another heal.
+
+The profile prepares **Inner Focus** before a qualifying Greater Heal. The
+documented built-in injury count covers the whole raid. Prayer of Healing
+and Holy Nova need a way to identify the injured subgroup.
+
+| Setting | Default (range) | What it controls |
+| --- | --- | --- |
+| Emergency instants below health | 35% (0–50%) | Desperate Prayer on yourself, tank-only Divine Grace and emergency Power Word: Shield. Shield requires both current and effective health below this threshold, with neither an existing Shield nor Weakened Soul. |
+| Flash Heal below effective health | 50% (0–75%) | Prioritise Flash Heal, or Binding Heal when both targets qualify. Eligible slower direct heals can recover a critical member when fast heals are unavailable. |
+| Binding Heal when both are below effective health | 65% (0–90%) | Both you and another member must be below this threshold. |
+| Greater Heal below effective health | 60% (0–95%) | Use Greater Heal for a larger injury while stationary. |
+| Heal below effective health | 75% (0–95%) | Use Heal for moderate injuries while stationary. Also sets the injured-member fallback for Prayer of Mending. |
+| Tank Renew below effective health | 90% (0–100%) | Apply your missing Renew to an injured tank in combat. |
+| Moving Renew below effective health | 65% (0–90%) | Apply your missing Renew to an injured member while moving. Members below the Flash Heal threshold get this check before Prayer of Mending. |
+| Maintain raid buffs | On | Maintain Fortitude and Divine Spirit between pulls. Use raid Prayers when they save mana. Inner Fire also refreshes between pulls. |
+| Maintain Shadow Protection | Off | Maintain Shadow Protection between pulls. With raid buffs on, also buff nearby members and use Prayer of Shadow Protection when it saves mana. |
+| Maintain tank Fear Ward | Off | Ward a detected tank within 30 yards before pulls or in quiet combat. In combat, requires at least 30% mana and at least 90% current HP on every living member within 40 yards. |
+| Automatic dispels | On | Cleanse the listed magic and disease effects after emergency healing, with detected tanks first for magic. |
+
 ### Priest Shadow Dungeon DPS
 
 For a fresh level 60 running five-player dungeons, use **13 Discipline / 0 Holy / 38 Shadow**.
@@ -237,11 +296,9 @@ Fortitude and Divine Spirit use member bindings between pulls. Once the target
 is engaged, use Death first if eligible. Otherwise Mind Blast opens if you can finish the cast. A coordinated pre-cast
 before the pull is manual.
 
-**Leave AoE on for ordinary pulls and isolated bosses.** It enables the checks
-for Plague and mouseover Pain. Plague goes on your selected target when the DoT
-is missing. Near crowd control or the next pack, switch AoE off before
-applying Plague. An existing Plague can still jump
-when its host dies.
+**AoE** enables automatic mouseover Pain and Death. Plague is eligible on your
+selected target with either AoE setting. Devouring Contagion can spread an
+active Plague when its host dies, even with AoE off.
 
 Death checks an eligible mouseover first, then the selected enemy. Hover a fleeing
 enemy fighting your party to execute it while keeping the boss selected. Otherwise,
@@ -255,30 +312,40 @@ channels. With **Allow wand fallback** on, the wand goes after damage spells. Fa
 | Enemy health limit (HP) | 300 HP (0–5000) | Allow Death at or below this much remaining enemy health. Set to 0 to disable the absolute HP rule. |
 | Use below 20% (Early Demise) | Off | Also allow Death strictly below 20% enemy health, including when the absolute limit is 0. Enable for the talent. Both execute rules require the priest’s health floor. |
 | Minimum priest health percent for Death | 50% (50–100%) | Death requires your current health to be above 50% and at least the selected minimum. A failed kill from 51% leaves 21% before other damage. Raise the minimum for heavy incoming damage. |
-| Mouseover Pain and Death in AoE | On | With AoE on, hover an uncontrolled enemy fighting your party to execute it under your Death settings or apply missing Pain. Bind each spell for mouseover. |
+| Mouseover Pain and Death in AoE | On | With AoE on, hover an uncontrolled enemy fighting your party to execute it under your Death settings or apply or refresh Pain. Bind each spell for mouseover. |
 | Shadow Word Pain minimum target life (seconds) | 9 (0–30) | Check the selected or hovered enemy’s own estimate before applying Pain. |
-| Devouring Plague minimum target life (seconds) | 0 (0–30) | Raise to skip short-lived targets. Leave at 0 to allow Devouring Contagion to spread Plague from a dying enemy. AoE must be on. |
+| Devouring Plague minimum target life (seconds) | 0 (0–30) | Raise to skip short-lived targets. Leave at 0 to allow Devouring Contagion to spread Plague from a dying enemy. |
 | Maintain party buffs | On | Buff nearby allies between pulls with Fortitude, Divine Spirit and enabled Shadow Protection. Turn off for self-buffing only. |
 | Maintain Shadow Protection | Off | Maintain Shadow Protection between pulls on yourself and, with party buffs enabled, on allies. |
 | Interrupt with Silence | Off | Leave off for assigned manual kicks. Enable to interrupt the selected enemy's first eligible cast, including during Mind Flay. |
 
 ### Shared controls and bindings
 
-**Use time-to-die estimates** defaults On under **Damage** in all three profiles.
+**Use time-to-die estimates** defaults On under **Damage** in Levelling, Dungeon
+Heal and Shadow Dungeon DPS.
 Turn it off to bypass every enemy lifetime check. It covers Pain and Plague in
 Solo Levelling, optional damage from Pain in Dungeon Heal, and Pain, Plague,
 Mind Blast and Mind Flay in Shadow Dungeon DPS.
 
-With estimates enabled, the DoT sliders allow applications at the cutoff or when
-the estimate is unknown. A slider of 0 disables its own cutoff. Shadow Dungeon
-DPS also uses an estimate longer than Mind Blast's cast time or Mind Flay's
-tick time for those spells. Existing DoTs continue ticking.
+Shadow Word: Pain and Devouring Plague are eligible when missing or when
+less than two seconds remain. The spell still needs to be off cooldown and
+pass its target, mana and lifetime checks. With estimates enabled, the DoT
+checks accept the cutoff or a non-positive value. A slider of 0 disables its own
+cutoff. Shadow Dungeon DPS requires an estimate longer than Mind Blast's cast
+time or Mind Flay's tick time for those spells.
 
-By default, all three profiles automatically cleanse you and group members within 30 yards
-using member bindings. Dispel Magic handles harmful magic. For disease, the
-profile tries Abolish Disease first, then Cure Disease if Abolish is unavailable.
-An active Abolish Disease from any priest suppresses both disease casts on that
-member. Cleansing waits for current casts and channels to finish.
+**Utility > Automatic dispels** defaults On in all four profiles. Friendly
+automatic dispels require a listed debuff on you or a group member within
+30 yards. Review encounter debuffs against the list below.
+
+- **Magic** covers Polymorph, Fear, Hammer of Justice and Freezing Trap variants.
+- **Disease** covers Diseased Spit, Volatile Infection and Cadaver Worms.
+  The profile tries Abolish Disease first, then Cure Disease if needed. An active
+  Abolish Disease from any priest suppresses both disease casts on that member.
+
+Automatic cleansing waits for current casts and channels to finish. The list
+chooses who to cast on. The game chooses which effects the spell removes if
+that member has several debuffs.
 
 These tables cover the profiles' own settings. Additional shared settings cover
 targeting, combat, consumables and resurrection. In the levelling profile,
