@@ -2,11 +2,31 @@
 
 ## Unreleased
 
+- Holy Raid Heal prioritises Bandalar players with both Roots and Heaven's Wrath and dispels Council Moonfire. Both dispel modes reserve Arcane Bloom, Anara's Marks and Fires, and Mycosis for coordinated removal. Automatic disease cleansing uses one-shot Cure Disease.
+
+- Holy Raid Heal now tries Mending and Prayer of Healing before ordinary Flash Heal during widespread injury while nobody is critical. The Greater Heal default drops from 60% to 50%, giving Flash Heal priority for spot healing.
+
+- Holy Raid Heal adds **Divine Grace — Tanks Only**, enabled by default. Turn it off to allow a critical ally to receive Divine Grace when no tank qualifies.
+
+- Removed plain Heal and its HP setting from Holy Raid Heal. Greater Heal remains the stationary direct-heal fallback when Flash Heal is unavailable.
+- Holy Raid Heal gives listed cleanses priority over ordinary Flash Heal when the raid is above the emergency threshold. Dungeon Heal also checks listed cleanses before routine healing while moving when no member in range is critical.
+
+- Holy Raid Heal prefers the assigned Fear Ward tank for Prayer of Mending within 40 yards, including when Fear Ward is off. Without an eligible assignment, Mending uses its automatic targeting.
+
+- Holy Raid Heal can now wand its selected enemy as its last action, using the same One Button Assist binding as Dungeon Heal.
+
+- Holy Raid Heal adds default-on experimental Greater Heal cancellation when the Priest and the focused ally have both recovered to at least 95% actual health.
+
+- Holy Raid Heal adds an optional tank assignment for Fear Ward. It saves the cast when the assigned tank already has any Priest's Ward or is out of range.
+
+- Holy Raid Heal can apply a missing Renew to an isolated, noncritical patient before starting a routine Greater Heal.
+
 - Check the active Prayer of Shadow Protection aura by spell ID before rebuffing in all Priest profiles.
 
-- Added Priest Holy Raid Heal for level 60, with a 16/35/0 build, Prayer of Mending on cooldown, Binding Heal, emergency-only shielding, and Inner Focus paired with Greater Heal.
+- Added Priest Holy Raid Heal for level 60, with a 16/35/0 build, Prayer of Mending on cooldown, ally Flash Heal for Holy Binding, and Renew for injured raid members. Widespread damage enables Prayer of Healing and changes Mending target priority. Inner Focus can prepare Prayer of Healing or Greater Heal.
+- Raid Heal shields emergencies, Bandalar's Heaven's Wrath targets and Anara's Lunar or Umbral Mark carriers. All three rules respect every Priest's Shield and Weakened Soul.
 
-- Raid Heal maintains learned buffs between pulls, cleanses listed debuffs, and can maintain tank Fear Ward when enabled.
+- Raid Heal maintains learned buffs between pulls and can maintain tank Fear Ward when enabled. Friendly dispels default to listed effects, including four Hyjal mechanics. A separate switch permits broader cleansing. Automatic Dispel Magic skips carriers of Anara's Marks and Fires in either mode.
 
 - Shadow Word: Pain and Devouring Plague use a refresh window below two seconds. Shadow Dungeon DPS can cast Devouring Plague with either AoE setting.
 

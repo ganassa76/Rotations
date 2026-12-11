@@ -36,7 +36,7 @@ The existing checker is optional and requires the dependency in `requirements.tx
 When that environment is available, an explicit-file check is:
 
 ```powershell
-py tools/check.py forever/priest-levelling-dungeon-heal.yaml
+py tools/check.py forever/priest-dungeon-heal.yaml
 ```
 
 A static pass does not establish expression semantics, actual bindings or

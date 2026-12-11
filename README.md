@@ -194,7 +194,7 @@ checks can see farther than Nova's radius.
 | Automatic Fade when holding threat | On | Allow Fade in combat when target threat is at least 3 or maximum nameplate threat is at least 2. |
 | Maintain party buffs | On | Buff nearby allies with Fortitude, Divine Spirit and enabled Shadow Protection while out of combat. Use group Prayers when they save mana. Turn off for self-buffing only. |
 | Maintain tank Fear Ward | Off | Apply a missing Ward to a detected tank within 30 yards before pulls. During combat, refresh it when group health and mana meet the configured thresholds. |
-| Automatic dispels | On | Allow automatic cleansing of listed friendly debuffs and eligible enemy magic purges. Listed magic debuffs on tanks are cleansed first. |
+| Automatic dispels | On | Cleanse listed friendly debuffs and allow eligible enemy magic purges. Listed Magic on tanks comes first. While moving, a listed cleanse can precede routine shields, Holy Nova and Renew when nobody in healing range is below the emergency support threshold. |
 | Purge enemy magic | On | With Automatic dispels on, remove a purgeable magic buff from your selected enemy within 30 yards when it is already fighting. Uses the group-health and post-cast mana floors even with paid damage off. Bind Dispel Magic for the hostile current target as well as for friendly members. |
 | Maintain Shadow Protection | Off | Enable missing Shadow Protection on yourself and, when party buffs are enabled, other members. |
 | Automatic Holy Nova | On | Use learned Nova for stacked injuries when AoE is on and the enemy safety checks above pass. |
@@ -250,31 +250,48 @@ AutoBind > Focus binds** to **Raid**, and run **AutoBind**. Verify the raid
 focus assignment keys, the learned heals' `@focus` keys and the self-heals'
 `@player` keys. You can keep the boss selected.
 
-Emergency healing comes first. In combat, Prayer of Mending can recast on
-each cooldown, even while a previous Prayer is active. It checks in-range
-tanks by current health percentage first, then injured members.
-Binding Heal covers you and another injured ally in one cast. Greater Heal
-handles larger wounds and Heal handles smaller ones. Renew covers tank upkeep
-and injured members while you move. The profile lets an active cast or channel
-finish before starting another heal.
+Emergency healing comes first. On Bandalar, the profile can shield a member
+marked for Heaven's Wrath before impact. On Anara, after Mending and group
+healing, it can shield a Lunar or Umbral Mark carrier during the run out.
+Every Shield checks for any Priest's Shield and Weakened Soul.
 
-The profile prepares **Inner Focus** before a qualifying Greater Heal. The
-documented built-in injury count covers the whole raid. Prayer of Healing
-and Holy Nova need a way to identify the injured subgroup.
+Prayer of Mending prefers the assigned tank within 40 yards on every cast, even
+with Fear Ward off. Without an eligible assignment, it opens on an in-range
+tank when available. During widespread damage, later casts prefer an injured
+member. Otherwise it tries an in-range tank, then a member below 75% effective HP.
+Prayer of Healing uses the same injury count and targets an injured member's
+party. Injuries spread across several parties can reduce its return. When the
+raid meets that count and an ally falls below the Flash Heal threshold, the
+stationary Priest tries Mending and Prayer of Healing before Flash Heal. An
+in-range member below the emergency threshold keeps rescue heals first.
+When exactly one member within 40 yards is below 75% effective HP or the
+Greater Heal threshold, the stationary Priest first applies a missing Renew if
+their role's Renew setting allows it. Emergency and Flash Heal thresholds take
+precedence. An active Inner Focus is reserved for the direct heal on this path.
+If the member is still below the Greater Heal threshold on the next decision, Greater Heal can start.
+Inner Focus can prepare Prayer of Healing or Greater Heal. The experimental
+Greater Heal cancellation assumes focus stays on the ally receiving the heal.
+Turn it off for manual healing on a different recipient, including a friendly NPC.
 
 | Setting | Default (range) | What it controls |
 | --- | --- | --- |
-| Emergency instants below health | 35% (0–50%) | Desperate Prayer on yourself, tank-only Divine Grace and emergency Power Word: Shield. Shield requires both current and effective health below this threshold, with neither an existing Shield nor Weakened Soul. |
-| Flash Heal below effective health | 50% (0–75%) | Prioritise Flash Heal, or Binding Heal when both targets qualify. Eligible slower direct heals can recover a critical member when fast heals are unavailable. |
-| Binding Heal when both are below effective health | 65% (0–90%) | Both you and another member must be below this threshold. |
-| Greater Heal below effective health | 60% (0–95%) | Use Greater Heal for a larger injury while stationary. |
-| Heal below effective health | 75% (0–95%) | Use Heal for moderate injuries while stationary. Also sets the injured-member fallback for Prayer of Mending. |
+| Emergency instants below health | 35% (0–50%) | Desperate Prayer on yourself, Divine Grace on an eligible ally and emergency Power Word: Shield. Shield requires both current and effective health below this threshold, with neither an existing Shield nor Weakened Soul. |
+| Divine Grace — Tanks Only | On | Reserve Divine Grace for tanks. Turn off to try another ally if no tank qualifies. The recipient must be someone other than you, within 40 yards, below 50% actual HP and below the emergency effective HP threshold. |
+| Flash Heal below effective health | 50% (0–75%) | Stationary spot heal. During widespread injury with nobody critical, try Mending and Prayer of Healing first. If those are unavailable, resume spot healing. |
+| Holy Binding ally Flash Heal | 65% (0–90%) | Flash Heal an injured ally when both of you are below this value. Set to zero if you lack Holy Binding. |
+| Widespread raid damage | 75% (0–100%) | At least three members within 40 yards and at least half the living raid must be below this effective HP. Enables stationary Prayer of Healing and raid targeting for subsequent Mending casts. Set to zero to disable this rule. |
+| Greater Heal below effective health | 50% (0–95%) | At the defaults, Flash Heal takes priority whenever both can cast. Raise Greater Heal above the Flash Heal threshold to allow routine stationary casts in the gap. |
+| Cancel Greater Heal on recovery (experimental) | On | In combat, stop Greater Heal when your living friendly focus and you are both at 95% actual HP or higher and neither has a healing absorb. The first 0.3 seconds give focus time to update, and the final 0.3 seconds are reserved for the cast to land. Requiring your own recovery protects self-heals when focus still points at a previous ally. Incoming heals alone cannot trigger this check. |
 | Tank Renew below effective health | 90% (0–100%) | Apply your missing Renew to an injured tank in combat. |
+| Stationary non-tank Renew below effective health | 85% (0–100%) | Apply your own missing Renew to an injured non-tank. Renew can precede a routine direct heal for one isolated injury. Another Priest's Renew can tick alongside yours. |
 | Moving Renew below effective health | 65% (0–90%) | Apply your missing Renew to an injured member while moving. Members below the Flash Heal threshold get this check before Prayer of Mending. |
 | Maintain raid buffs | On | Maintain Fortitude and Divine Spirit between pulls. Use raid Prayers when they save mana. Inner Fire also refreshes between pulls. |
 | Maintain Shadow Protection | Off | Maintain Shadow Protection between pulls. With raid buffs on, also buff nearby members and use Prayer of Shadow Protection when it saves mana. |
-| Maintain tank Fear Ward | Off | Ward a detected tank within 30 yards before pulls or in quiet combat. In combat, requires at least 30% mana and at least 90% current HP on every living member within 40 yards. |
-| Automatic dispels | On | Cleanse the listed magic and disease effects after emergency healing, with detected tanks first for magic. |
+| Maintain tank Fear Ward | Off | Ward a tank within 30 yards only when that tank has no Fear Ward from any Priest. In combat, requires at least 30% mana and at least 90% current HP on every living member within 40 yards. |
+| Fear Ward and Mending tank | Automatic | Prayer of Mending tries the selected tank first and falls back if unavailable. Fear Ward is reserved for that tank while assigned and skips them if already warded or beyond 30 yards. |
+| Allow wand fallback | On | Equip a wand and bind your selected-target Shoot macro to One Button Assist. After all healing and utility, start wanding a selected enemy in combat within 30 yards while stationary. The profile skips recognized crowd control and an already-active wand. |
+| Automatic dispels | On | Cleanse within 30 yards. On Bandalar, free a rooted Heaven's Wrath carrier before shielding them. If a different member is critical, try emergency rescue first. Tanks have priority for other listed Magic. |
+| Only dispel listed effects | On | Turn off to also cleanse unlisted Magic and Disease. In either mode, manually dispel Arcane Bloom and Anara's Marks and Fires after the carrier moves clear. Manually cure Mycosis once the carrier reaches the agreed spot. |
 
 ### Priest Shadow Dungeon DPS
 
@@ -335,13 +352,22 @@ cutoff. Shadow Dungeon DPS requires an estimate longer than Mind Blast's cast
 time or Mind Flay's tick time for those spells.
 
 **Utility > Automatic dispels** defaults On in all four profiles. Friendly
-automatic dispels require a listed debuff on you or a group member within
-30 yards. Review encounter debuffs against the list below.
+automatic dispels default to listed debuffs on you or a group member within
+30 yards.
 
 - **Magic** covers Polymorph, Fear, Hammer of Justice and Freezing Trap variants.
 - **Disease** covers Diseased Spit, Volatile Infection and Cadaver Worms.
-  The profile tries Abolish Disease first, then Cure Disease if needed. An active
-  Abolish Disease from any priest suppresses both disease casts on that member.
+  Raid Heal uses Cure Disease in both modes so later ticks of its own automatic
+  casts cannot remove a newly applied Mycosis. The other profiles
+  try Abolish Disease first. An active Abolish Disease from any Priest suppresses
+  both disease casts on that member.
+
+Raid Heal also recognises Bandalar's Entangling Roots (1250381), the Battalion's
+Fel Kindling (1290729), Minderel's Lucent Beam (1300821), and Lady Starsong's
+Moonfire (1280468) on Council of Thorns. A member with Arcane Bloom (1313330)
+or an Anara Mark or Fire is excluded from automatic Magic dispels, even with
+another listed Magic effect. Mycosis (1258971) excludes its carrier from
+automatic disease cures. An Abolish Disease already on that player can still tick.
 
 Automatic cleansing waits for current casts and channels to finish. The list
 chooses who to cast on. The game chooses which effects the spell removes if

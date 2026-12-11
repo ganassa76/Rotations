@@ -15,6 +15,7 @@ variables:
   damage_allowed: player.combat&target.enemy&target.alive&target.attackable&!var.target_controlled&var.group_healthy
   flash_interrupt_allowed: config.emergency_flash_interrupt|player.casting.spell_id!=2054&player.casting.spell_id!=2055&player.casting.spell_id!=6063&player.casting.spell_id!=6064&player.casting.spell_id!=2050&player.casting.spell_id!=2052&player.casting.spell_id!=2053
   emergency_member_flash_allowed: "!player.moving&player.casting.spell_id!=402174&player.casting.spell_id!=1240720&player.casting.spell_id!=1240721&player.casting.spell_id!=1316995&var.flash_interrupt_allowed"
+  critical_patient: group.count(cycle.range<=40&cycle.health.effective.pct<config.emergency_hp)>0
   conserving_mana: mana.pct<config.mana_conserve_pct
   prayer_needed: "!player.moving&group.count(cycle.health.effective.pct<config.poh_hp&cycle.range<=40)>=config.poh_count"
   healing_focus_ready: "config.auto_inner_focus&player.combat&!player.moving&!player.casting&!player.channeling&!player.silenced&buff.shadowform.down&buff.inner_focus.down&action.inner_focus.ready"
@@ -121,10 +122,11 @@ lists:
     - power_word_shield,cycle=members,cycle_order=player_first,if=cycle.is_player&cycle.health.pct<config.emergency_shield_hp&!player.debuff.weakened_soul.up.any&!buff.power_word_shield.up.any
     - power_word_shield,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.pct<config.emergency_shield_hp&!cycle.debuff.weakened_soul.up.any&!cycle.buff.power_word_shield.up.any
     - divine_grace,cycle=tanks,cycle_order=health.pct,if=cooldown.divine_grace.ready&cycle.range<=40&cycle.health.effective.pct<config.divine_grace_hp&cycle.health.pct<50&!cycle.is_player
+    - call_action_list,name=friendly_dispels,if=config.automatic_dispels&!player.casting&!var.critical_patient
     - holy_nova,range_check=none,if=var.nova_needed
     - call_action_list,name=routine_shields,if=player.combat
     - renew,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.moving_renew_hp&!cycle.buff.renew.up
-    - call_action_list,name=friendly_dispels,if=config.automatic_dispels&!player.casting
+    - call_action_list,name=friendly_dispels,if=config.automatic_dispels&!player.casting&var.critical_patient
     - call_action_list,name=tank_mending,if=player.combat
     # Optional moving top-ups also work between pulls.
     - renew,cycle=members,cycle_order=health.pct,if=config.auto_party_renew&mana.pct>=config.mana_conserve_pct&cycle.range<=40&cycle.health.effective.pct<config.moving_topup_renew_hp&!cycle.buff.renew.up
@@ -174,7 +176,7 @@ config:
   emergency_hp:
     section: Healing
     label: Emergency support health percent
-    description: Used for emergency Shadowform and the low-mana injured count for Holy Nova.
+    description: Used for emergency Shadowform, low-mana Holy Nova, and healing before a listed cleanse while moving.
     type: slider
     min: 10
     max: 60
