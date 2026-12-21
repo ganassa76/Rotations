@@ -3,12 +3,18 @@ spec: 5
 description: Level 60 deep Holy raid healing with Prayer of Mending, spot healing and emergency shields.
 
 variables:
+  # Overrides defer priority cleansing to the ordinary pass after healing.
+  dispel_pressure: group.count(cycle.range<=40&cycle.health.effective.pct<config.raid_dispel_emergency_hp)>0|group.count(cycle.range<=40&cycle.health.effective.pct<config.raid_dispel_mass_hp)>=config.raid_dispel_mass_count
+  dispel_first: config.automatic_dispels&config.raid_prioritize_dispels&!var.dispel_pressure
+  dispel_can_break: config.raid_interrupt_for_dispels&player.casting&(player.casting.flash_heal|player.casting.greater_heal|player.casting.prayer_of_healing)
   target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.psychic_scream.up.any|debuff.fear.up.any|debuff.seduction.up.any
   priest_needs_binding: player.health.effective.pct<config.binding_hp
   critical_patient: group.count(cycle.range<=40&cycle.health.effective.pct<config.emergency_hp)>0
-  defer_wrath_roots: var.critical_patient&group.count(cycle.range<=30&cycle.health.effective.pct<config.emergency_hp&cycle.debuff.1250381.up.any&cycle.debuff.1250387.up.any)=0
+  selected_npc: config.heal_selected_npc&target.exists&target.friendly&target.alive&target.npcid>0&target.range<=40&!var.critical_patient
+  npc_urgent: target.health.effective.pct<config.emergency_hp|target.health.effective.pct<config.flash_hp
   isolated_renew_patients: group.count(cycle.range<=40&(cycle.health.effective.pct<config.greater_hp|cycle.health.effective.pct<75))
   healing_focus_ready: "!player.moving&buff.inner_focus.down&action.inner_focus.ready"
+  greater_focus_ready: var.healing_focus_ready&action.greater_heal.known&!action.greater_heal.blocked&cooldown.greater_heal.ready
   raid_injured: group.count(cycle.range<=40&cycle.health.effective.pct<config.prayer_hp)
   raid_pressure: var.raid_injured>=3&var.raid_injured*2>=group.count(cycle.health.pct>0)
   raid_before_flash: "!player.moving&var.raid_pressure&!var.critical_patient&group.count(cycle.range<=40&cycle.health.effective.pct<config.flash_hp)>0"
@@ -19,8 +25,12 @@ variables:
 lists:
   main:
     - return,if=!state.rotation|state.blocked_inputs|player.dead|mounted
+    # Rescue only with a usable instant. Never cancel first or infer the patient from focus.
+    - call_action_list,name=emergency_instants,if=player.combat&!player.channeling&(player.casting.greater_heal|player.casting.prayer_of_healing)&player.casting.remains>0.3&var.critical_patient&!player.stunned&!player.feared&!player.incapacitated&!player.charmed&!player.silenced
     # Self-heals may leave the previous ally focused. Both possible recipients must have recovered.
-    - stop_casting,if=config.cancel_greater_heal&player.combat&player.casting.greater_heal&player.casting.elapsed>=0.3&player.casting.remains>0.3&focus.exists&focus.friendly&focus.alive&focus.health.pct>=95&focus.heal_absorb=0&player.health.pct>=95&player.heal_absorb=0
+    # A direct NPC heal can leave focus unrelated even after another target is selected.
+    - stop_casting,if=config.cancel_greater_heal&!config.heal_selected_npc&player.combat&player.casting.greater_heal&player.casting.elapsed>=0.3&player.casting.remains>0.3&focus.exists&focus.friendly&focus.alive&focus.health.pct>=95&focus.heal_absorb=0&player.health.pct>=95&player.heal_absorb=0
+    - call_action_list,name=urgent_dispels,if=var.dispel_first&var.dispel_can_break&player.combat&!player.channeling&!player.stunned&!player.feared&!player.incapacitated&!player.charmed&!player.silenced
     - return,if=player.casting|player.channeling
     - call_action_list,name=spell_queue
     - return,if=buff.drink.up|buff.food.up
@@ -31,23 +41,17 @@ lists:
     - call_action_list,name=tank_fear_ward,if=config.maintain_fear_ward&!player.combat
     - return,if=!player.combat
 
+    - call_action_list,name=urgent_dispels,if=var.dispel_first&!player.casting&!player.channeling
     - call_action_list,name=auto_heal
-    - desperate_prayer,range_check=none,if=player.health.effective.pct<config.emergency_hp
-    - divine_grace,cycle=tanks,cycle_order=health.pct,if=!cycle.is_player&cycle.range<=40&cycle.health.pct<50&cycle.health.effective.pct<config.emergency_hp
-    - divine_grace,cycle=members,cycle_order=health.pct,if=!config.divine_grace_tanks_only&!cycle.tank&!cycle.is_player&cycle.range<=40&cycle.health.pct<50&cycle.health.effective.pct<config.emergency_hp
-    - call_action_list,name=wrath_roots,if=config.automatic_dispels&!var.defer_wrath_roots
-    - power_word_shield,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.pct<config.emergency_hp&cycle.health.effective.pct<config.emergency_hp&cycle.debuff.weakened_soul.down.any&cycle.buff.power_word_shield.down.any
-    - call_action_list,name=priority_dispels,if=config.automatic_dispels&!var.critical_patient
+    - call_action_list,name=emergency_instants
     - call_action_list,name=spot_rescue,if=!player.moving&!var.raid_before_flash
-    - renew,cycle=members,cycle_order=health.pct,if=player.moving&cycle.range<=40&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<config.moving_renew_hp&cycle.buff.renew.down
+    - renew,cycle=members,cycle_order=health.pct,if=player.moving&cycle.range<=40&cycle.health.effective.pct<config.flash_hp&((cycle.tank&cycle.health.effective.pct<config.tank_renew_hp)|(!cycle.tank&cycle.health.effective.pct<config.raid_renew_hp))&cycle.buff.renew.down
 
     # Bandalar marks the recipients of Heaven's Wrath six seconds before impact.
-    - call_action_list,name=wrath_roots,if=config.automatic_dispels&var.defer_wrath_roots
     - power_word_shield,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.debuff.1250387.up.any&cycle.debuff.weakened_soul.down.any&cycle.buff.power_word_shield.down.any
     - call_action_list,name=raid_healing,if=var.raid_before_flash
     - call_action_list,name=spot_rescue,if=var.raid_before_flash
-    - call_action_list,name=priority_dispels,if=config.automatic_dispels&var.critical_patient
-    - call_action_list,name=other_dispels,if=config.automatic_dispels&!config.filtered_dispels
+    - call_action_list,name=npc_healing,if=var.selected_npc&var.npc_urgent
     - call_action_list,name=auto_mana
     - fade,range_check=none,if=target.threat>=3|nameplates.threat.max>=2
     - call_action_list,name=raid_healing,if=!var.raid_before_flash
@@ -56,17 +60,36 @@ lists:
     - flash_heal,cycle=members,cycle_order=health.pct,if=!player.moving&var.priest_needs_binding&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.binding_hp
     # Give an isolated, noncritical injury one Renew before committing to a direct heal.
     - renew,cycle=members,cycle_order=health.pct,if=!player.moving&buff.inner_focus.down&var.isolated_renew_patients=1&cycle.range<=40&cycle.health.effective.pct>=config.emergency_hp&cycle.health.effective.pct>=config.flash_hp&(cycle.health.effective.pct<config.greater_hp|cycle.health.effective.pct<75)&((cycle.tank&cycle.health.effective.pct<config.tank_renew_hp)|(!cycle.tank&cycle.health.effective.pct<config.raid_renew_hp))&cycle.buff.renew.down
-    - inner_focus,off_gcd=false,range_check=none,if=var.healing_focus_ready&action.greater_heal.known&!action.greater_heal.blocked&cooldown.greater_heal.ready&group.count(cycle.range<=40&cycle.health.effective.pct<config.greater_hp)>0
+    - inner_focus,off_gcd=false,range_check=none,if=var.greater_focus_ready&group.count(cycle.range<=40&cycle.health.effective.pct<config.greater_hp)>0
     - greater_heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.range<=40&cycle.health.effective.pct<config.greater_hp
-    - renew,cycle=members,cycle_order=health.pct,if=player.moving&cycle.range<=40&cycle.health.effective.pct<config.moving_renew_hp&cycle.buff.renew.down
     - renew,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.tank_renew_hp&cycle.buff.renew.down
-    - renew,cycle=members,cycle_order=health.pct,if=!player.moving&!cycle.tank&cycle.range<=40&cycle.health.effective.pct<config.raid_renew_hp&cycle.buff.renew.down
+    - renew,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=40&cycle.health.effective.pct<config.raid_renew_hp&cycle.buff.renew.down
+    - call_action_list,name=npc_healing,if=var.selected_npc&!var.npc_urgent
+    # An override gives healing first chance. Fall through to urgent cleanses if no heal is usable.
+    - call_action_list,name=urgent_dispels,if=config.automatic_dispels&!var.dispel_first&!player.casting&!player.channeling
+    - call_action_list,name=routine_dispels,if=config.automatic_dispels&!var.dispel_pressure&!player.casting&!player.channeling
+    - call_action_list,name=other_dispels,if=config.automatic_dispels&!config.filtered_dispels&!var.dispel_pressure&!player.casting&!player.channeling
     - call_action_list,name=tank_fear_ward,if=config.maintain_fear_ward&mana.pct>=30&group.count(cycle.range<=40&cycle.health.pct<90)=0
-    - one_button_assist,range_check=none,if=config.wand_fallback&!player.moving&target.enemy&target.alive&target.attackable&target.combat&target.range<=30&!var.target_controlled&swing.ranged.remains=9999
+    - shoot,if=config.wand_fallback&!player.moving&target.enemy&target.alive&target.attackable&target.combat&target.range<=30&!var.target_controlled&swing.ranged.remains>=9999
+
+  emergency_instants:
+    - desperate_prayer,range_check=none,interrupt=true,if=player.health.effective.pct<config.emergency_hp
+    - divine_grace,cycle=tanks,cycle_order=health.pct,interrupt=true,if=!cycle.is_player&cycle.range<=40&cycle.health.pct<50&cycle.health.effective.pct<config.emergency_hp
+    - divine_grace,cycle=members,cycle_order=health.pct,interrupt=true,if=!config.divine_grace_tanks_only&!cycle.tank&!cycle.is_player&cycle.range<=40&cycle.health.pct<50&cycle.health.effective.pct<config.emergency_hp
+    - power_word_shield,cycle=members,cycle_order=health.pct,interrupt=true,if=cycle.range<=40&cycle.health.pct<config.emergency_hp&cycle.health.effective.pct<config.emergency_hp&cycle.debuff.weakened_soul.down.any&cycle.buff.power_word_shield.down.any
+
+  # Ordinary spell bindings must cast on the selected friendly target.
+  npc_healing:
+    - power_word_shield,range_check=target,if=target.health.pct<config.emergency_hp&target.health.effective.pct<config.emergency_hp&debuff.weakened_soul.down.any&target.buff.power_word_shield.down.any
+    - flash_heal,range_check=target,if=!player.moving&target.health.effective.pct<config.flash_hp
+    - inner_focus,off_gcd=false,range_check=none,if=var.greater_focus_ready&target.health.effective.pct<config.greater_hp
+    - greater_heal,range_check=target,if=!player.moving&target.health.effective.pct<config.greater_hp
+    - renew,range_check=target,if=target.buff.renew.down&target.health.effective.pct<config.raid_renew_hp
 
   spot_rescue:
     - flash_heal,cycle=members,cycle_order=health.pct,if=var.priest_needs_binding&!cycle.is_player&cycle.range<=40&cycle.health.effective.pct<config.binding_hp&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<=player.health.effective.pct
     - flash_heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.flash_hp
+    - inner_focus,off_gcd=false,range_check=none,if=var.greater_focus_ready&group.count(cycle.range<=40&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<config.greater_hp)>0
     - greater_heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<config.greater_hp
 
   raid_healing:
@@ -84,20 +107,19 @@ lists:
     - prayer_of_mending,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40
     - prayer_of_mending,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<75
 
-  wrath_roots:
-    - dispel_magic,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1250381.up.any&cycle.debuff.1250387.up.any
-
-  priority_dispels:
-    # Bandalar Roots, Fel Kindling, Lucent Beam, Council Moonfire and listed crowd control.
-    # Arcane Bloom and Anara's Marks and Fires require a coordinated Magic dispel.
-    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.tank&cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1313330.down.any&(cycle.debuff.1250381.up.any|cycle.debuff.1290729.up.any|cycle.debuff.1280468.up.any|cycle.debuff.1300821.up.any|cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any)
-    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1313330.down.any&(cycle.debuff.1250381.up.any|cycle.debuff.1290729.up.any|cycle.debuff.1280468.up.any|cycle.debuff.1300821.up.any|cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any)
-    # One-shot cure for Diseased Spit, Volatile Infection and Cadaver Worms.
-    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.debuff.1258971.down.any&cycle.buff.abolish_disease.down.any&(cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any)
-
+  # BEGIN generated dispels (tools/priest_dispels.yaml)
+  urgent_dispels:
+    - dispel_magic,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1250381.up.any&cycle.debuff.1250387.up.any
+    - dispel_magic,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=cycle.tank&cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&(cycle.debuff.7645.up.any|cycle.debuff.14515.up.any|cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.13323.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.12096.up.any|cycle.debuff.12542.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.13005.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any|cycle.debuff.1326114.up.any|cycle.debuff.16798.up.any|cycle.debuff.6726.up.any|cycle.debuff.12528.up.any|cycle.debuff.18327.up.any|cycle.debuff.16838.up.any|cycle.debuff.17286.up.any|cycle.debuff.16104.up.any|cycle.debuff.16097.up.any|cycle.debuff.1250381.up.any|cycle.debuff.1290729.up.any|cycle.debuff.1280468.up.any)
+    - dispel_magic,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&(cycle.debuff.7645.up.any|cycle.debuff.14515.up.any|cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.13323.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.12096.up.any|cycle.debuff.12542.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.13005.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any|cycle.debuff.1326114.up.any|cycle.debuff.16798.up.any|cycle.debuff.6726.up.any|cycle.debuff.12528.up.any|cycle.debuff.18327.up.any|cycle.debuff.16838.up.any|cycle.debuff.17286.up.any|cycle.debuff.16104.up.any|cycle.debuff.16097.up.any|cycle.debuff.1250381.up.any|cycle.debuff.1290729.up.any|cycle.debuff.1280468.up.any)
+    - cure_disease,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.debuff.1258971.down.any&cycle.buff.abolish_disease.down.any&(cycle.debuff.1288560.up.any)
+  routine_dispels:
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&(cycle.debuff.1283850.up.any|cycle.debuff.1300821.up.any|cycle.debuff.1322001.up.any)
+    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.debuff.1258971.down.any&cycle.buff.abolish_disease.down.any&(cycle.debuff.1231580.up.any|cycle.debuff.1289531.up.any|cycle.debuff.1289532.up.any|cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any)
   other_dispels:
-    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1313330.down.any
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.6136.down.any&cycle.debuff.18101.down.any&cycle.debuff.9672.down.any&cycle.debuff.12675.down.any&cycle.debuff.15043.down.any&cycle.debuff.16799.down.any&cycle.debuff.12557.down.any&cycle.debuff.15244.down.any&cycle.debuff.3600.down.any
     - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.debuff.1258971.down.any&cycle.buff.abolish_disease.down.any
+  # END generated dispels
 
   ooc_buffs:
     # Accept maintenance buffs from any Priest.
@@ -109,10 +131,16 @@ lists:
     - shadow_protection,cycle=members,cycle_order=player_first,if=config.shadow_protection&(cycle.is_player|config.buff_party)&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any&cycle.range<=30
 
 config:
+  heal_selected_npc:
+    section: Healing
+    label: Heal selected friendly NPC
+    description: In combat, select a healable friendly NPC. Requires normal selected-target heal bindings. Suspends focus-based Greater Heal cancellation while enabled.
+    type: checkbox
+    default: false
   wand_fallback:
     section: Mana
     label: Allow wand fallback
-    description: Use the selected-target One Button Assist wand macro when no higher-priority action qualifies.
+    description: Use Shoot on the selected enemy when no higher-priority action qualifies. Requires a wand and a Shoot binding.
     type: checkbox
     default: true
   emergency_hp:
@@ -165,7 +193,7 @@ config:
     default: 90
   raid_renew_hp:
     section: Healing
-    label: Stationary non-tank Renew below effective health (%)
+    label: Non-tank Renew below effective health (%)
     type: slider
     min: 0
     max: 100
@@ -178,13 +206,6 @@ config:
     min: 0
     max: 100
     default: 75
-  moving_renew_hp:
-    section: Healing
-    label: Moving Renew below effective health (%)
-    type: slider
-    min: 0
-    max: 90
-    default: 65
   buff_party:
     section: Buffs
     label: Maintain raid buffs
@@ -207,15 +228,50 @@ config:
     type: unit_select
     filter: tanks
     max: 1
+  raid_prioritize_dispels:
+    section: Dispels
+    label: Prioritize important dispels
+    description: Try urgent listed cleanses before routine healing unless an injury override applies. Off keeps them in the ordinary cleanse pass.
+    type: checkbox
+    default: true
+  raid_dispel_emergency_hp:
+    section: Dispels
+    label: Dispel override - one member below effective HP percent
+    description: Within 40 yards. Zero disables this override.
+    type: slider
+    min: 0
+    max: 100
+    default: 35
+  raid_dispel_mass_count:
+    section: Dispels
+    label: Dispel override - injured member count
+    type: slider
+    min: 2
+    max: 40
+    default: 3
+  raid_dispel_mass_hp:
+    section: Dispels
+    label: Dispel override - group effective HP percent
+    description: Defer urgent cleansing when enough members within 40 yards are below this value. Zero disables the group override.
+    type: slider
+    min: 0
+    max: 100
+    default: 50
+  raid_interrupt_for_dispels:
+    section: Dispels
+    label: Interrupt heals for important dispels
+    description: Only applies during priority cleansing. Never breaks a channel or interrupts during an injury override.
+    type: checkbox
+    default: false
   automatic_dispels:
-    section: Utility
+    section: Dispels
     label: Automatic dispels
-    description: Listed cleanses precede ordinary Flash Heal when nobody within 40 yards is below the emergency threshold. Critical members get rescue priority.
+    description: Enable friendly Magic and Disease cleansing within 30 yards.
     type: checkbox
     default: true
   filtered_dispels:
-    section: Utility
+    section: Dispels
     label: Only dispel listed effects
-    description: Turn off to also cleanse unlisted Magic and Disease. Coordinate Arcane Bloom, Anara's Marks and Fires, and Mycosis manually in either mode.
+    description: Turn off to also cleanse unlisted Magic and Disease. Coordinate Mark of Chaos, Arcane Bloom, Anara's Marks and Fires, and Mycosis manually in either mode.
     type: checkbox
     default: true
