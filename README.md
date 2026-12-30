@@ -6,8 +6,8 @@ Custom Priest rotations for **WoW Forever, levels 1–60**.
 | --- | --- |
 | Priest Levelling (`priest-levelling.yaml`) | Solo levelling with conditional Shadowform damage and healing support. |
 | Priest Discipline Dungeon Heal (`priest-dungeon-heal.yaml`) | Levels 1-60, traditional shields and Penance. |
-| Priest Holy Dungeon Heal (`priest-holy-dungeon-heal.yaml`) | Level 60 Holy with Prayer of Mending and party Renew. |
-| Priest Holy Raid Heal (`priest-holy-raid-heal.yaml`) | Level 60 deep Holy raid healing with Prayer of Mending and emergency shields. |
+| Priest Holy Dungeon Heal (`priest-holy-dungeon-heal.yaml`) | v2.2 for level 60 five-player groups. Tank-first Mending and healing between pulls. |
+| Priest Holy Raid Heal (`priest-holy-raid-heal.yaml`) | v5.3 for level 60 Holy in 10- and 20-player raids. Includes encounter-specific shields and dispels. |
 | Priest Shadow DPS (`priest-shadow-endgame-dps.yaml`) | Level 60 raid and dungeon damage with rotational Death, optional Inner Focus and mouseover Pain. |
 
 ## Setup
@@ -36,7 +36,7 @@ For example, 60% current health plus a reported incoming heal worth 30% is 90%
 effective health, so a heal set below 75% is skipped. This relies on the incoming
 healing reported by the client. Prediction checks alone do not cancel a cast or
 remove a queued heal; emergency interruption rules are separate. Emergency
-Shield still checks current health, and the raid profile also requires low
+Shield still checks current health, and both Holy profiles also require low
 effective health. Fear, form/support triggers, damage gates and Death's
 survival checks still use current health.
 
@@ -97,31 +97,59 @@ after the display name change. Holy has separate healing settings, including
 Healthstone and potion sliders under **Holy Healing**. The shared Defensives
 sliders still apply to Discipline.
 
-Keep the boss targeted. Automatic healing includes you and uses reported tank
-roles. Verify self and member bindings. Optional stationary mouseover follows
-emergencies in both profiles and urgent Flash Heal in Holy.
+You can keep the boss targeted. Check that the party shows the correct tanks
+and verify healing bindings for yourself and other members. Only Discipline
+offers mouseover healing. Neither Holy profile uses a wand or Holy Nova.
 
-#### Holy dungeon defaults
+#### Holy dungeon defaults (v2.2)
 
 The [six Stratholme runs](reference/holy-stratholme-2026-12-13/README.md)
-inform these starting values. [Method's dungeon guidance](https://www.method.gg/wow-forever/class-guides/holy-priest/rotation-and-playstyle)
-also favors Mending on tank contact.
+inform the starting values. Holy Dungeon has 27 local settings. It uses
+Healthstones and health potions but skips automatic mana potions and damage.
 
-| Setting | Holy | Discipline |
+**When someone is critical**, emergency instants take priority below 35%
+effective HP. Emergency Shield also requires current HP below 35%, no
+Weakened Soul and no active Shield from any priest. While stationary, try
+rescue Flash Heal next. If Flash is unavailable below 35%, Heal can bypass
+its normal minimum. While moving, eligible routine shields precede rescue Renew.
+
+**When the party is stable**, Prayer of Mending in combat prefers a tank
+within 40 yards, then a non-tank below 80%. It waits while anyone in range
+is below 35%. Prayer of Healing follows Mending. Direct heals use **net
+missing HP**, calculated as missing HP plus healing absorbs minus incoming heals.
+
+| Holy Dungeon setting | Default (range) | What it controls |
 | --- | --- | --- |
-| Flash Heal | Below 50%, before routine dispels and Mending | Below 45%, after routine Penance |
-| Routine Shield, tank / other | 50% / 40%, both current and effective HP | 90% / 80%, current HP for tanks |
-| Routine Renew, tank / other | 90% / 85%, party enabled | 90% for both, party disabled |
-| Prayer of Mending | Tank at or below 100%, then non-tank below 80% if no eligible tank | Omitted |
-| Penance | Omitted | Emergency 35%, routine 75% |
+| Rescue Flash Heal | 50% (35–90%) | Stationary rescue before Mending and routine heals. |
+| Follow-up Flash Heal | 60% (0–75%) | From the rescue cutoff up to this limit, require 1,000 net missing HP. |
+| Renewed tank Flash Heal | 70% (0–80%) | In combat, require your Renew and 1,000 net missing HP. Starts at the highest of 60% and the two Flash thresholds. |
+| Holy Binding | 65% (0–90%) | Flash an injured ally when you both fall below the cutoff. Set to zero without the talent. |
+| Greater Heal minimum | 2,200 HP (500–5,000) | Any player below 65% with this net deficit. Inner Focus uses the same injury check. |
+| Heal cutoff and minimum | 70% (40–95%) and 1,200 HP (0–3,000) | Ordinary Heal needs both conditions, including between pulls. |
+| Tank / non-tank Renew | 90% (50–100%) / 85% (0–100%) | Apply your missing Renew below the relevant cutoff. |
+| Routine party Renew | On | Includes stationary top-ups between pulls. Combat tank maintenance and moving rescue are independent. |
+| Moving rescue Renew | 70% (0–100%) | Remains available below the mana floor. |
+| Tank / non-tank Shield | 50% / 40% (each 0–100%) | In combat, both current and effective HP must qualify. Stationary rescue Flash goes first. Emergency shields are separate. |
+| Prayer of Healing and injured count | 70% (40–95%), 3 players (2–5) | While stationary with nobody critical, count injured players within 40 yards. Prefer yourself as the party target. |
+| Automatic healing Inner Focus | On | In combat, prepare Prayer of Healing or Greater Heal when eligible. |
+| Emergency Flash Heal interrupts Heal | On | In combat, rescue below 35% can interrupt ordinary Heal with more than 1.5 seconds left. |
+| Conserve below mana | 30% (0–50%) | Limits routine Renew, shields and upkeep. Direct heals, Mending and Prayer of Healing stay available. |
+| Holy Healthstone / Holy Health Potion | 40% / 25% (each 0–100%) | In combat, use an available item at or below the corresponding personal HP. |
+| Automatic dispels / Prioritize important dispels | On / On | See [shared dispel rules](#shared-controls-and-bindings). |
+| Purge enemy magic | On | Requires automatic dispels, an engaged enemy within 30 yards, everyone in healing range at 90% HP or higher and at least 60% mana after casting. |
+| Automatic Fade | On | Use Fade under threat in combat when the party is outside the dispel pressure thresholds. |
+| Maintain party buffs / Shadow Protection | On / Off | Buff between pulls. Enable Shadow Protection separately when useful. |
+| Maintain tank Fear Ward | Off | Ward an unwarded tank within 30 yards. In combat, require at least 90% current HP across the nearby group and mana at or above the floor. |
 
-Holy keeps Mending available below the 30% mana floor while in combat.
-It waits while a member within 40 yards is below the emergency support
-threshold. Set the non-tank Mending slider to zero for tank-only use.
-Holy tries group healing after Mending, then Greater Heal, routine Shield,
-tank Renew, Heal and optional party Renew. While moving, Holy
-tries routine Shield and rescue Renew before Mending and eligible Nova.
-Routine dispels follow the healing pass. Both profiles protect active channels.
+**Between pulls**, direct heals come first. While stationary, routine Renew
+can cover a player within 40 yards below both the Heal and role cutoffs if
+your Renew is missing and mana meets the floor. At 65% of 3,000 HP, a
+player missing 1,050 HP qualifies for Renew even though ordinary Heal needs
+1,200. At 70% the stationary fallback stops with default settings.
+
+In combat, an emergency instant can interrupt Heal, Greater Heal or Prayer
+of Healing with more than 0.3 seconds left. The Flash interrupt switch
+only affects ordinary Heal.
 
 #### Discipline starting build at level 60
 
@@ -151,7 +179,6 @@ you for 50% of the healing done.
 
 **Discipline healing controls**
 
-Holy has independent settings with the same starting values except as listed above.
 Discipline uses Lesser Heal only before Heal, Flash Heal or Greater Heal
 is learned. This early fallback follows the Heal sliders, including for
 emergencies and mouseover. Low mana alone cannot enable it. Holy Dungeon
@@ -190,7 +217,7 @@ Penance.
 
 When Prayer of Healing is due, Discipline tries Penance first on a patient
 below both the Flash and Penance thresholds. A channel in progress takes
-precedence over the spell queue. Both dungeon profiles defer Fade and totem
+precedence over the spell queue. Discipline defers Fade and totem
 shots during a critical injury even with automatic dispels disabled.
 Discipline also defers Inner Fire while any member within 40 yards is below
 the emergency threshold after incoming healing, even between pulls.
@@ -201,16 +228,16 @@ Discipline checks routine Shield after group heals and before routine Penance,
 then Flash Heal, Greater Heal, tank Renew and Heal.
 While moving, Discipline checks eligible Nova before routine Shield and rescue Renew.
 
-Automatic Holy Nova in Solo Levelling and Dungeon Heal requires AoE to be on.
+Automatic Holy Nova in Solo Levelling and Discipline Dungeon Heal requires AoE to be on.
 It skips if any detected enemy within 10 yards is idle. When enemies are nearby,
 recognized crowd control on visible enemy nameplates also blocks Nova. Nameplate
 checks can see farther than Nova's radius.
 
-**Mana, damage, buffs and utility:**
+**Discipline mana, damage, buffs and utility**
 
 | Setting | Default (range) | What it controls |
 | --- | --- | --- |
-| Conserve below mana percent | 30% (0–50%) | Limits Nova and tank upkeep to the cases described above. Defers optional party Renew and moving top-ups. In combat, also defers Inner Fire and Fear Ward. Holy Mending, direct heals, Prayer of Healing and moving rescue Renew stay eligible. |
+| Conserve below mana percent | 30% (0–50%) | Limits Nova and tank upkeep to the cases described above. Defers optional party Renew and moving top-ups. In combat, also defers Inner Fire and Fear Ward. Direct heals, Prayer of Healing and moving rescue Renew stay eligible. |
 | Mana-spending damage | Off | Allow Death, Pain and Smite when group health and mana permit. |
 | Shadow Word Pain minimum target life (seconds) | 9 (0–30) | Skip optional Pain below this estimate. Set to 0 to use the existing health and mana rules alone. |
 | Shadow Word: Death enemy health limit (HP) | 300 HP (0–5000) | With mana-spending damage enabled, try Death before Pain and Smite when the selected enemy is in combat and at or below this remaining HP. Requires your current health above 50%. Enter 0 to disable Death. |
@@ -221,7 +248,7 @@ checks can see farther than Nova's radius.
 | Automatic Fade when holding threat | On | Allow Fade in combat when target threat is at least 3 or maximum nameplate threat is at least 2. |
 | Maintain party buffs | On | Buff nearby allies with Fortitude, Divine Spirit and enabled Shadow Protection while out of combat. Use group Prayers when they save mana. Turn off for self-buffing only. |
 | Maintain tank Fear Ward | Off | Apply a missing Ward to a detected tank within 30 yards before pulls. During combat, refresh it when group health and mana meet the configured thresholds. |
-| Automatic dispels | On | Cleanse listed friendly debuffs and allow eligible enemy magic purges. Both dungeon profiles check urgent dispels before routine healing, including while moving. See [dispel priorities](reference/priest-dispels.md). |
+| Automatic dispels | On | Cleanse listed friendly debuffs and allow eligible enemy magic purges. Both dungeon profiles check urgent dispels before routine healing when pressure allows, including while moving. See [dispel priorities](reference/priest-dispels.md). |
 | Purge enemy magic | On | With Automatic dispels on, remove a purgeable magic buff from your selected enemy within 30 yards when it is already fighting. Uses the group-health and post-cast mana floors even with paid damage off. Bind Dispel Magic for the hostile current target as well as for friendly members. |
 | Maintain Shadow Protection | Off | Enable missing Shadow Protection on yourself and, when party buffs are enabled, other members. |
 | Automatic Holy Nova | On | Use learned Nova for stacked injuries when AoE is on and the enemy safety checks above pass. |
@@ -238,7 +265,7 @@ needs a separate observation of the active cast/channel and injured member.
 1. **Stationary tank healing:** observe Penance on and off cooldown, the direct
    heal selected, overhealing and when tank Shield becomes eligible. Check that
    Flash Heal is used for urgency rather than small, stable injuries.
-2. **Movement:** check Holy Nova when enough injured members are within 10 yards.
+2. **Movement:** in Discipline, check Holy Nova when enough injured members are within 10 yards.
    Check Shield or Renew for a single injury, then stop and verify direct healing resumes.
 3. **A second member becomes critical:** compare this during Heal and during
    Penance. Record whether a rescue is suggested, its recipient and whether the
@@ -250,15 +277,18 @@ needs a separate observation of the active cast/channel and injured member.
    appropriate emergency/direct-heal fallbacks. With Penance unavailable, check
    the remaining heals. In Holy, check tank recognition, Mending timing and mana.
    With no eligible tank, check the non-tank fallback below 80%.
-   When several members are injured, also verify Prayer of Healing's actual recipients.
+   In Holy, check Prayer of Healing with three injured players including yourself,
+   then check stationary Renew between pulls with a small deficit.
 
 ### Priest Holy Raid Heal
 
 The [raid tankbuster audit](reference/priest-tankbusters-2026-12-20.md)
 lists potential pre-shields. Boss casts do not currently trigger Shield.
 
-For a 20-player progression raid at level 60, start with **16 Discipline /
-35 Holy / 0 Shadow**.
+Select **Priest Holy Raid Heal - 17-34 v5.3** for level 60 raids of 10 or
+20 players. The profile name refers to **17 Discipline / 34 Holy / 0 Shadow**.
+The earlier **16/35/0** progression build below is an alternative. Learning
+Holy Nova does not enable automatic Nova in this profile.
 
 | Discipline (16) | Points | Holy (35) | Points |
 | --- | --- | --- | --- |
@@ -281,72 +311,61 @@ AutoBind > Focus binds** to **Raid**, and run **AutoBind**. Verify the raid
 focus assignment keys, the learned heals' `@focus` keys and the self-heals'
 `@player` keys. You can keep the boss selected.
 
-Emergency healing comes first. On Bandalar, the profile can shield a member
+On Bandalar, the profile can shield a member
 marked for Heaven's Wrath before impact. On Anara, after Mending and group
 healing, it can shield a Lunar or Umbral Mark carrier during the run out.
 Every Shield checks for any Priest's Shield and Weakened Soul.
 
-Prayer of Mending prefers the assigned tank within 40 yards on every cast, even
-with Fear Ward off. Without an eligible assignment, it opens on an in-range
-tank when available. During widespread damage, later casts prefer an injured
-member. Otherwise it tries an in-range tank, then a member below 75% effective HP.
-Prayer of Healing uses the same injury count and targets an injured member's
-party. Injuries spread across several parties can reduce its return. When the
-raid meets that count and an ally falls below the Flash Heal threshold, the
-stationary Priest tries Mending and Prayer of Healing before Flash Heal. An
-in-range member below the emergency threshold keeps rescue heals first.
-When exactly one member within 40 yards is below 75% effective HP or the
-Greater Heal threshold, the stationary Priest first applies a missing Renew if
-their role's Renew setting allows it. Emergency and Flash Heal thresholds take
-precedence. An active Inner Focus is reserved for the direct heal on this path.
-If the member is still below the Greater Heal threshold on the next decision, Greater Heal can start.
-Inner Focus can prepare Prayer of Healing or Greater Heal, including the
-spot rescue and selected NPC fallbacks. A higher priority action can still
-consume the buff on the next evaluation.
+**Prayer of Mending** prefers the assigned tank within 40 yards on the
+opener and during low pressure, even with Fear Ward off. It falls back to
+another tank, then an injured member below 75%. On later casts, an injured
+member takes priority if at least three members within 40 yards and at least
+half the living group are below 75% effective HP.
 
-During Greater Heal or Prayer of Healing with more than 0.3 seconds left,
-an eligible emergency Desperate Prayer, Divine Grace or Shield can interrupt.
-This uses group effective HP without assuming focus identifies the recipient.
-It can also interrupt a heal on the same patient or an NPC. Channels are protected.
-The experimental
-Greater Heal cancellation assumes focus stays on the ally receiving the heal.
-Turn it off for manual healing on a different recipient, including a friendly NPC.
+**Prayer of Healing** uses a separate count. At the defaults, at least three
+players within 40 yards and half the living raid must be below 80% effective
+HP. In a 20-player raid with everyone alive, that means ten injured players.
+The priest must be stationary with nobody critical. The spell prefers a
+qualifying recipient below 60%, then any qualifier. It heals the recipient's
+party. The profile cannot tell how many injured players share that party.
 
-**Heal selected friendly NPC** is off by default. Before enabling it, verify
-that the ordinary bindings for Power Word: Shield, Flash Heal, Greater Heal
-and Renew heal your selected friendly target. Keep the existing raid focus
-and self bindings. In combat, select a healable friendly NPC within 40 yards.
-No mouseover or focus assignment is needed. A positive NPC ID identifies a
-candidate, including some pets or summons. It cannot establish that an encounter
-allows healing. Deselect an ineligible target if casts fail.
+**Rescues** precede Mending and group healing. Below 35% effective HP, the
+profile checks Desperate Prayer for yourself, Divine Grace for another player
+in the tank role and emergency Shield. Stationary Flash Heal follows. If
+Flash is unavailable, Greater Heal can rescue any member below both the
+Flash cutoff and 65%. Routine Greater Heal is tank-only. An emergency
+instant may interrupt Greater Heal or Prayer of Healing in combat with more
+than 0.3 seconds left. Channels are protected. Recovery of your focus does
+not cancel a heal.
 
-An in-range critical raid member blocks new NPC heals. After raid spot rescues,
-an urgent NPC can receive an emergency Shield, stationary Flash Heal or Greater
-Heal, or Renew. Routine NPC healing follows raid healing. Renew uses the
-same non-tank threshold at rest and in motion. The NPC does not count towards raid
-damage or receive automatic dispels. While this option is on, focus-based
-Greater Heal cancellation is suspended for all recipients, including after a
-target switch. Finish or manually stop an ongoing cast before switching patients.
+**Ala'ro on Elder Minderel** is the only supported friendly NPC. Target the
+bear in combat within 40 yards and verify normal target bindings for Renew
+and Greater Heal. Player rescues take priority. The profile checks Renew
+while moving or with at least 6,000 net missing HP, and stationary Greater
+Heal at the configured minimum. It skips Flash Heal on the bear. Change
+targets at the phase transition. An ongoing cast can still finish.
 
-| Setting | Default (range) | What it controls |
+| Holy Raid setting | Default (range) | What it controls |
 | --- | --- | --- |
-| Heal selected friendly NPC | Off | Use the selected friendly NPC as an additional in-combat patient. Suspends automatic Greater Heal cancellation. |
-| Emergency instants below health | 35% (0–50%) | Desperate Prayer on yourself, Divine Grace on an eligible ally and emergency Power Word: Shield. Shield requires both current and effective health below this threshold, with neither an existing Shield nor Weakened Soul. |
-| Divine Grace — Tanks Only | On | Reserve Divine Grace for tanks. Turn off to try another ally if no tank qualifies. The recipient must be someone other than you, within 40 yards, below 50% actual HP and below the emergency effective HP threshold. |
-| Flash Heal below effective health | 50% (0–75%) | Stationary spot heal. During widespread injury with nobody critical, try Mending and Prayer of Healing first. If those are unavailable, resume spot healing. |
-| Holy Binding ally Flash Heal | 65% (0–90%) | Flash Heal an injured ally when both of you are below this value. Set to zero if you lack Holy Binding. |
-| Widespread raid damage | 75% (0–100%) | At least three members within 40 yards and at least half the living raid must be below this effective HP. Enables stationary Prayer of Healing and raid targeting for subsequent Mending casts. Set to zero to disable this rule. |
-| Greater Heal below effective health | 50% (0–95%) | At the defaults, Flash Heal takes priority whenever both can cast. Raise Greater Heal above the Flash Heal threshold to allow routine stationary casts in the gap. |
-| Cancel Greater Heal on recovery (experimental) | On | In combat, stop Greater Heal when your living friendly focus and you are both at 95% actual HP or higher and neither has a healing absorb. The first 0.3 seconds give focus time to update, and the final 0.3 seconds are reserved for the cast to land. Requiring your own recovery protects self-heals when focus still points at a previous ally. Incoming heals alone cannot trigger this check. |
-| Tank Renew below effective health | 90% (0–100%) | Apply your missing Renew to an injured tank in combat. |
-| Non-tank Renew below effective health | 85% (0–100%) | Apply your own missing Renew to an injured non-tank, including while moving. While moving, check patients below the Flash threshold before Mending, subject to their role limit. Renew can precede a routine direct heal for one isolated injury. Another Priest's Renew can tick alongside yours. |
-| Maintain raid buffs | On | Maintain Fortitude and Divine Spirit between pulls. Use raid Prayers when they save mana. Inner Fire also refreshes between pulls. |
-| Maintain Shadow Protection | Off | Maintain Shadow Protection between pulls. With raid buffs on, also buff nearby members and use Prayer of Shadow Protection when it saves mana. |
-| Maintain tank Fear Ward | Off | Ward a tank within 30 yards only when that tank has no Fear Ward from any Priest. In combat, requires at least 30% mana and at least 90% current HP on every living member within 40 yards. |
-| Fear Ward and Mending tank | Automatic | Prayer of Mending tries the selected tank first and falls back if unavailable. Fear Ward is reserved for that tank while assigned and skips them if already warded or beyond 30 yards. |
-| Allow wand fallback | On | Equip a wand and bind Shoot. After all healing and utility, start wanding a selected enemy in combat within 30 yards while stationary. The profile skips recognized crowd control and an already-active wand. A critical injury alone does not block the final fallback if all heals fail. |
-| Automatic dispels | On | Cleanse within 30 yards. When the injury overrides are clear, free a rooted Heaven's Wrath carrier first on Bandalar. Tanks have priority for other urgent Magic. |
-| Only dispel listed effects | On | Turn off to also cleanse unlisted Magic and Disease. In either mode, coordinate Mark of Chaos manually. Dispel Arcane Bloom and Anara's Marks and Fires after the carrier moves clear. Manually cure Mycosis once the carrier reaches the agreed spot. |
+| Ala'ro mana floor | 25% (0–100%) | Below the floor, pause paid Greater Heal on the bear until 90% actual HP. Renew and Greater Heal with active Inner Focus remain eligible. |
+| Minimum missing HP for a large heal | 2,200 HP (500–5,000) | Net deficit for Ala'ro and routine tank Greater Heal. The tank must be at or above the Flash threshold and below 65%. |
+| Automatic PoH injured share | 50% (30–100%) | Share of all living players required. Only qualifying players within 40 yards count toward it. |
+| Widespread raid damage | 80% (0–100%) | Normal Prayer of Healing cutoff. Mending keeps its separate 75% check. |
+| Power Overwhelming | 90% (0–100%) | Widens Prayer of Healing eligibility while you have the buff. Match the normal cutoff to disable widening. |
+| Flash Heal | 50% (0–75%) | Stationary rescue before Mending and Prayer of Healing. |
+| Stationary follow-up Flash Heal | 60% (0–75%) | At or above the rescue cutoff, require 1,000 net missing HP. Zero disables this follow-up. |
+| Tank Flash Heal | 70% (0–75%) | Last stationary follow-up with your Renew and 1,000 net missing HP. Starts at the highest of 60% and the two Flash thresholds. |
+| Holy Binding ally Flash Heal | 65% (0–90%) | Flash an ally when both of you are below the cutoff. Set to zero without the talent. |
+| Tank / non-tank Renew | 90% / 85% (each 0–100%) | Apply your missing Renew. While moving, check patients below the Flash cutoff before Mending. |
+| Maintain raid buffs / Shadow Protection | On / Off | Buff between pulls. Enable Shadow Protection separately. |
+| Maintain tank Fear Ward | Off | Require a tank within 30 yards without any priest's Ward. In combat, also require at least 30% mana and 90% current HP on every living member within 40 yards. |
+| Fear Ward and Mending tank | Automatic | If assigned, reserve Ward for this tank. Mending can fall back to another member. |
+| Council - auto-dispel Lady Starsong Moonfire | Off | Off blocks all automatic Magic dispels on the carrier. Enable only when the tank expects prompt removal and can leave the pool. Check the saved value after importing. |
+| Automatic dispels / Prioritize important dispels | On / On | Listed effects only, within 30 yards in combat. See [shared dispel rules](#shared-controls-and-bindings). |
+
+Shared mana settings still apply in raid. Check tank recognition, personal
+and raid healing bindings, and Prayer of Healing recipients before relying
+on the profile.
 
 ### Priest Shadow DPS
 
@@ -423,24 +442,33 @@ only optional mouseover Plague uses an enemy lifetime estimate. See the
 
 ### Shared controls and bindings
 
-**Use time-to-die estimates** defaults on in Levelling and Dungeon
-Heal. Turn it off to bypass lifetime checks. Dungeon Heal retains its own Pain
-refresh window and lifetime slider.
+**Use time-to-die estimates** defaults on in Levelling and Discipline
+Dungeon Heal. Neither Holy healer uses these damage settings.
 
-All three healers have their own **Dispels** section. Automatic dispels and
-**Prioritize important dispels** default on. The friendly range is 30 yards.
-The raid profile cleanses in combat only.
+All three healers default **Automatic dispels** and **Prioritize important
+dispels** to On. Only listed effects trigger a cleanse within 30 yards.
+Raid cleansing requires combat. The Holy profiles wait for casts and channels.
+Only Discipline offers **Interrupt heals for important dispels**, off by default.
 
-- Urgent effects go first unless one member is below 35% effective HP or
-  three members are below 50% within 40 yards. Each threshold is adjustable.
-  Under pressure, urgent dispels wait until after healing and routine dispels pause.
-- **Interrupt heals for important dispels** defaults off. Enabling it allows
-  urgent dispels to break selected direct heals and Prayer of Healing outside
-  those emergencies. Dispels always wait for channels.
-- The [classification and maintenance notes](reference/priest-dispels.md)
-  explain manual protections, ignored effects and the
-  [shared ID lists](tools/priest_dispels.yaml). After changing the lists,
-  run `python tools/sync_priest_dispels.py` to update the standalone profiles.
+- Urgent cleanses go first unless one member is below 35% effective HP or
+  three are below 50% within 40 yards. Only Discipline can adjust those
+  thresholds. Under pressure, healing goes first and routine cleanses wait.
+- In raid, Bandalar's Roots plus Heaven's Wrath takes first dispel priority.
+  Other urgent Magic effects favor tanks. Mistrot, Dreadful Screech, Lucent
+  Beam and Fel Kindling are urgent. Wither uses Cure Disease. All three
+  healers treat Lunar Cascade as routine.
+- Coordinate Mark of Chaos, Arcane Bloom and Anara's Marks and Fires.
+  These and Primal Attraction block all automatic Magic removal on the
+  affected player. Raid also protects Soul Rip and, by default, Council
+  Moonfire. Mycosis blocks Disease removal. Raid uses Cure Disease.
+  Dungeons try Abolish Disease first, then Cure if unavailable.
+
+See the [dispel notes](reference/priest-dispels.md) and [ID audit](reference/priest-dispel-ids.csv).
+After editing the [shared lists](tools/priest_dispels.yaml), run
+`python tools/sync_priest_dispels.py` from the repository root. Verify with
+`python tools/sync_priest_dispels.py --check` and `python tools/test_priest_dispels.py`.
+These maintenance commands require Python 3 and PyYAML. Players only need
+the selected profile and their usual shared rotation data.
 
 Levelling keeps **Utility > Automatic dispels** on by default with its own
 limited Magic and Disease list. It does not use the healer priority controls.
@@ -459,20 +487,17 @@ member cycling, while levelling party assistance uses party cycling; neither
 profile creates missing bindings. Mouseover healing/resurrection needs the
 matching mouseover bindings.
 
-| Wand setting | Default | Setup and behavior |
+**Discipline Dungeon Heal** has two wand controls. Both wait until you are
+stationary, between casts and channels, and the wand is idle. Levelling has
+its own **Wand use** menu.
+
+| Discipline wand setting | Default | Setup and behavior |
 | --- | --- | --- |
-| Allow wand fallback | On | Equip a wand and bind **Shoot**. This switch is for the healing profiles. Levelling has its own **Wand use** menu. Filler can start within 30 yards while you and the selected enemy are in combat. Both dungeon profiles skip new shots during a critical injury. Otherwise Shoot can fill idle time below the DPS health and mana floors, even with mana-spending damage off. |
-| Wand mouseover totems | On | Dungeon healing profiles only. Requires a wand and a **Shoot @mouseover** binding. A living, attackable enemy totem within 30 yards takes priority over routine healing and damage. Priority cleansing and emergency protection take precedence. Outside combat, the shot can start a pull if Auto Combat is enabled. |
+| Allow wand fallback | On | Equip a wand and bind **Shoot**. A selected enemy in combat within 30 yards can receive filler shots below the damage mana floor. Critical injuries prevent new shots. |
+| Wand mouseover totems | On | Bind **Shoot @mouseover** or disable this option. An attackable hostile totem within 30 yards takes priority over routine healing and damage. Outside combat, the shot can start a pull if Auto Combat is enabled. |
 
-After updating Simia, check the **Shoot** binding and, for dungeon totems,
-**Shoot @mouseover**. The profiles no longer use One Button Assist or Mind
-Vision for wanding. You can restore those bindings to their original purpose.
-If you lack a mouseover Shoot binding, turn off **Wand mouseover totems**.
-
-Both actions wait until you are stationary, between casts and channels,
-and the wand is idle. In the wand test, selected-target Shoot repeated and
-mouseover Shoot fired once. The dungeon profiles use mouseover for totems
-and selected-target Shoot for sustained wanding.
+The wand test showed one mouseover shot and repeated selected-target shots.
+You can restore the original One Button Assist and Mind Vision bindings.
 
 A missing-keybind message is a setup issue to investigate,
 not something a higher health threshold fixes.

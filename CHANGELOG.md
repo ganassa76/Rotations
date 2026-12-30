@@ -2,67 +2,56 @@
 
 ## Unreleased
 
-- Holy Raid Heal prioritises Bandalar players with both Roots and Heaven's Wrath and dispels Council Moonfire. Both dispel modes reserve Arcane Bloom, Anara's Marks and Fires, and Mycosis for coordinated removal. Automatic disease cleansing uses one-shot Cure Disease.
+### Priest healers — 30 December 2026
 
-- Holy Raid Heal now tries Mending and Prayer of Healing before ordinary Flash Heal during widespread injury while nobody is critical. The Greater Heal default drops from 60% to 50%, giving Flash Heal priority for spot healing.
+- **Holy Dungeon v2.2** can apply a missing Renew while stationary between pulls after direct heals. The patient must be below both the Heal and role cutoffs. Routine party Renew and the mana floor still apply. Combat priorities, shields, interruption rules and healing thresholds are unchanged from v2.1.
+- **Holy Raid v5.3** adds Mistrot (1293928) to urgent Magic and restores Lunar Cascade (1283850) to routine Magic. Bandalar's Roots plus Heaven's Wrath retains first dispel priority. Dreadful Screech, Lucent Beam, Fel Kindling and Wither remain urgent. Council Moonfire remains off by default. Raid healing priorities and defaults are unchanged from v5.2.
+- **All three healers** protect both Primal Attraction carriers from automatic Magic removal, preserving allied crowd control. Disease protection checks the active Mycosis aura (1258971). Discipline Dungeon changes only in its generated dispel lists.
+- Restored generation markers in both Holy profiles. Shared dispel generation now preserves the Council checkbox and Soul Rip safeguards and emits only urgent and routine lists. Added an ID audit and regression tests.
 
-- Holy Raid Heal adds **Divine Grace — Tanks Only**, enabled by default. Turn it off to allow a critical ally to receive Divine Grace when no tank qualifies.
+### Earlier unreleased healer changes
 
-- Removed plain Heal and its HP setting from Holy Raid Heal. Greater Heal remains the stationary direct-heal fallback when Flash Heal is unavailable.
-- Holy Raid Heal gives listed cleanses priority over ordinary Flash Heal when the raid is above the emergency threshold. Dungeon Heal also checks listed cleanses before routine healing while moving when no member in range is critical.
-
-- Holy Raid Heal prefers the assigned Fear Ward tank for Prayer of Mending within 40 yards, including when Fear Ward is off. Without an eligible assignment, Mending uses its automatic targeting.
-
-- Holy Raid Heal can now wand its selected enemy as its last action, using the same One Button Assist binding as Dungeon Heal.
-
-- Holy Raid Heal adds default-on experimental Greater Heal cancellation when the Priest and the focused ally have both recovered to at least 95% actual health.
-
-- Holy Raid Heal adds an optional tank assignment for Fear Ward. It saves the cast when the assigned tank already has any Priest's Ward or is out of range.
-
-- Holy Raid Heal can apply a missing Renew to an isolated, noncritical patient before starting a routine Greater Heal.
-
+- Added separate Holy Dungeon and Holy Raid profiles. Both use emergency instants below 35% and skip wand attacks, Holy Nova and Lesser Heal. Holy Dungeon keeps ordinary Heal and tank-first Mending. Holy Raid uses shared mana settings.
+- Holy Raid checks stationary rescue Flash before group healing. Routine Greater Heal requires a tank below 65% with sufficient net missing HP. The rescue fallback remains available for other members if Flash is unavailable. Emergency instants can interrupt long casts. Focus recovery does not cancel Greater Heal.
+- Holy Raid supports targeted healing on Ala'ro, shields Heaven's Wrath and Anara's Mark carriers, and checks for existing shields and Weakened Soul. The assigned tank has priority for Fear Ward and low-pressure Mending. Later Mending casts can prefer injured members during widespread damage.
+- Friendly healer dispels use listed effects only. Priority dispels precede routine heals when pressure allows. Coordinate Arcane Bloom, Mark of Chaos, Anara's Marks and Fires, and Mycosis.
 - Check the active Prayer of Shadow Protection aura by spell ID before rebuffing in all Priest profiles.
 
-- Added Priest Holy Raid Heal for level 60, with a 16/35/0 build, Prayer of Mending on cooldown, ally Flash Heal for Holy Binding, and Renew for injured raid members. Widespread damage enables Prayer of Healing and changes Mending target priority. Inner Focus can prepare Prayer of Healing or Greater Heal.
-- Raid Heal shields emergencies, Bandalar's Heaven's Wrath targets and Anara's Lunar or Umbral Mark carriers. All three rules respect every Priest's Shield and Weakened Soul.
-
-- Raid Heal maintains learned buffs between pulls and can maintain tank Fear Ward when enabled. Friendly dispels default to listed effects, including four Hyjal mechanics. A separate switch permits broader cleansing. Automatic Dispel Magic skips carriers of Anara's Marks and Fires in either mode.
+### Other unreleased changes
 
 - Shadow Word: Pain and Devouring Plague use a refresh window below two seconds. Shadow Dungeon DPS can cast Devouring Plague with either AoE setting.
 
-- Dungeon Heal can recast Prayer of Mending on cooldown. Inner Focus prepares a qualifying Prayer of Healing or Greater Heal.
+- Holy Dungeon Heal can recast Prayer of Mending on cooldown. Inner Focus prepares a qualifying Prayer of Healing or Greater Heal.
 
-- Automatic Holy Nova checks nearby idle enemies and visible crowd control in Solo Levelling and Dungeon Heal.
+- Automatic Holy Nova checks nearby idle enemies and visible crowd control in Solo Levelling and Discipline Dungeon Heal.
 
 - Dungeon Heal cleanses listed magic debuffs on tanks before other allies.
 
-- All three Priest profiles now limit automatic friendly cleansing to listed crowd control and dangerous dungeon diseases. Routine slows are manual.
+- Solo Levelling keeps a separate **Automatic dispels** switch and a limited friendly cleanse list.
 
-- Solo Levelling and Shadow Dungeon DPS now have the same default-on **Automatic dispels** switch as Dungeon Heal.
+- Solo Levelling and Discipline Dungeon Heal can turn off **Use time-to-die estimates** to bypass enemy lifetime checks.
 
-- Added a default-on **Use time-to-die estimates** setting to all three Priest profiles. Turning it off bypasses every enemy lifetime check.
-
-- Added optional mouseover wand shots for hostile totems in all three Priest profiles. They use the Mind Vision mouseover binding and take priority over healing and damage when the wand is idle.
+- Discipline Dungeon can use Shoot on a hostile mouseover totem ahead of routine healing and damage when the wand is idle.
 
 - Solo Levelling and Shadow Dungeon DPS skip hovered totems for Shadow Word: Pain and Shadow Word: Death.
 
-- Selected-target wand fallback is enabled by default in all three Priest profiles and runs after eligible spells. Solo and Dungeon Heal keep their wand filler preference. Dungeon Heal's fallback works with mana-spending damage off when the party meets its group-health threshold.
+- Discipline Dungeon enables selected-target wand fallback by default. It can fill idle time with mana-spending damage off. Levelling has its own Wand use menu.
 
-- Added minimum target life sliders for Shadow Word: Pain in all three Priest profiles and Devouring Plague in Solo Levelling and Shadow Dungeon DPS. Pain defaults to 9 seconds and Plague to 0. Solo pulling with Pain still tags immediately.
+- Discipline Dungeon Heal defaults to a nine-second minimum target life for Shadow Word: Pain. Solo pulling with Pain still tags immediately.
 
 - Dungeon Heal reserves Divine Grace for detected tanks while moving or stationary.
 
 - Dungeon Heal can execute its selected enemy with Shadow Word: Death during optional damage. The remaining-health input defaults to 300 HP. Emergency Shadowform cancellation now checks for an injured member within 40 yards.
 
-- Dungeon Heal adds two default-on controls. **Automatic dispels** controls friendly cleanses and enemy magic purges. **Use Lesser Heal** controls every automatic Lesser Heal cast, including emergency and mouseover healing.
+- Discipline Dungeon Heal uses **Automatic dispels** for friendly cleanses and enemy magic purges. Lesser Heal remains an early levelling fallback.
 
-- Unified dungeon healing in **Priest Dungeon Heal** for levels 1-60. Routine Heal starts below 80%, Penance 75%, Greater Heal 65%, Flash Heal 45%, and moving rescue Renew 70%. Tank upkeep uses the reported tank role automatically.
+- Retained **Priest Discipline Dungeon Heal** for levels 1-60. Routine Heal starts below 80%, Penance 75%, Greater Heal 65%, Flash Heal 45%, and moving rescue Renew 70%. Tank upkeep uses the reported tank role automatically.
 - Dungeon healing now shields non-tanks below an adjustable 80% in combat. Routine Shield precedes routine single-target heals, including Penance, Flash Heal and Greater Heal. The separate 35% emergency Shield can still interrupt a cast.
 - Solo Levelling and Shadow Dungeon DPS now allow Devouring Plague on elementals and mechanicals.
 - Dungeon Heal refreshes Fortitude, Divine Spirit and optional Shadow Protection only out of combat, including their party-wide Prayers. In combat, it can refresh Inner Fire and optional tank Fear Ward when mana meets the conservation floor. Fear Ward also requires a healthy group. Enemy magic purge is enabled by default during quiet combat.
 - The five-player healer build now documents 2/2 Twilight Focus and Holy Nova in the 21/30/0 Penance and Soul Warding build.
 - Solo levelling and Shadow dungeon DPS check mouseover Shadow Word: Death before selected-target Death and other damage. Both use the existing execute and personal-health limits. Dungeon mouseover Death shares the AoE and mouseover controls with Pain.
-- All three Priest profiles cleanse friendly magic with Dispel Magic and disease with Abolish Disease or Cure Disease. Dungeon healing handles emergency rescues first.
+- Dungeon healers try Abolish Disease before Cure Disease. Holy Raid uses Cure Disease alone.
 - Solo mouseover Pain, healer Pain/Smite and new wand attacks, and Shadow's targeting checks recognize crowd control from any caster, including Fear and Seduction.
 - Dungeon healing checks current HP within 40 yards before optional damage. Pain and Smite each preserve the configured mana reserve after the cast.
 - All three Priest profiles use a group Prayer between pulls when its reported mana cost is lower than buffing the eligible members individually. Singles handle ties and individual top-ups. Solo levelling and Shadow dungeon DPS also gain optional Shadow Protection, off by default.
