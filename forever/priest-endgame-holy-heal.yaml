@@ -1,0 +1,319 @@
+name: Priest - Endgame - Holy Heal
+spec: 5
+description: Level 60 dungeon healing, v2.2. Tank-first Mending, filtered dispels and healing between pulls.
+# Select this profile for dungeons. Verify tank detection and party healing binds.
+# Thresholds use effective health. Net missing HP = deficit + heal absorbs - incoming heals.
+# Emergency instants below 35%. Only rescue actions can break a healing cast.
+# No automatic mana potions or damage actions. Health potions remain enabled.
+
+variables:
+  critical_patient: group.count(cycle.range<=40&cycle.health.effective.pct<35)>0
+  dispel_pressure: var.critical_patient|group.count(cycle.range<=40&cycle.health.effective.pct<50)>=3
+  dispel_first: config.holy_automatic_dispels&config.holy_prioritize_dispels&!var.dispel_pressure
+  conserving_mana: mana.pct<config.holy_mana_conserve_pct
+  priest_needs_binding: player.health.effective.pct<config.binding_hp
+  prayer_needed: "!player.moving&!var.critical_patient&group.count(cycle.player&cycle.range<=40&cycle.health.effective.pct<config.holy_poh_hp)>=config.holy_poh_count"
+  healing_focus_ready: config.holy_auto_inner_focus&player.combat&!player.moving&buff.inner_focus.down&action.inner_focus.ready
+  greater_focus_ready: var.healing_focus_ready&action.greater_heal.known&!action.greater_heal.blocked&cooldown.greater_heal.ready
+  big_patient: group.count(cycle.player&cycle.range<=40&cycle.health.effective.pct<65&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+config.direct_min)>0
+  party_buff_window: config.buff_party&!target.combat
+  missing_fortitude: group.count(cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any)
+  missing_spirit: group.count(cycle.range<=30&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any)
+  missing_shadow_protection: group.count(cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any)
+  target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.psychic_scream.up.any|debuff.fear.up.any|debuff.seduction.up.any
+  hostile_target: player.combat&target.enemy&target.alive&target.attackable&!var.target_controlled
+  group_healthy: group.count(cycle.range<=40&cycle.health.pct<90)=0
+
+lists:
+  main:
+    - return,if=!state.rotation|state.blocked_inputs|player.dead|mounted
+    # Preserve queued actions while eating or drinking. Never break a channel.
+    - call_action_list,name=spell_queue
+    - return,if=buff.drink.up|buff.food.up|player.channeling
+    - call_action_list,name=sanity_checks
+    - return,if=player.stunned|player.feared|player.incapacitated|player.charmed|player.silenced
+    # Give an imminent heal time to finish. Do not interrupt Flash with another Flash.
+    - call_action_list,name=emergency_instants,if=player.combat&var.critical_patient&(player.casting.heal|player.casting.greater_heal|player.casting.prayer_of_healing)&player.casting.remains>0.3
+    - flash_heal,cycle=members,cycle_order=health.pct,interrupt=true,if=config.holy_emergency_flash_interrupt&player.combat&!player.moving&player.casting.heal&player.casting.remains>1.5&cycle.range<=40&cycle.health.effective.pct<35
+    - return,if=player.casting|player.channeling
+    - call_action_list,name=urgent_dispels,if=var.dispel_first
+    - call_action_list,name=dungeon_defensives,if=player.combat
+    - call_action_list,name=emergency_instants
+    - call_action_list,name=spot_rescue,if=!player.moving
+    - call_action_list,name=moving_rescue,if=player.moving
+    - fade,range_check=none,if=config.auto_fade&player.combat&!var.dispel_pressure&(target.threat>=3|nameplates.threat.max>=2)
+    - call_action_list,name=mending,if=player.combat&!var.critical_patient
+    - call_action_list,name=party_prayer,if=var.prayer_needed
+    - call_action_list,name=direct_heals,if=!player.moving
+    - call_action_list,name=routine_shields,if=player.combat&!player.moving
+    - call_action_list,name=tank_renew,if=player.combat
+    # The tank follow-up must be evaluated before general Heal.
+    - flash_heal,cycle=tanks,cycle_order=health.pct,if=player.combat&!player.moving&!var.critical_patient&cycle.player&cycle.range<=40&cycle.buff.renew.up&cycle.health.effective.pct>=60&cycle.health.effective.pct>=config.holy_flash_hp&cycle.health.effective.pct>=config.spot_flash_hp&cycle.health.effective.pct<config.tank_flash_hp&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+1000
+    - heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.range<=40&cycle.health.effective.pct<config.holy_heal_hp&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+config.heal_min
+    # Between pulls, allow missing Renew after direct heals, also when standing still.
+    # Limit the new stationary fallback to players below the ordinary Heal cutoff.
+    - renew,cycle=members,cycle_order=health.pct,if=config.holy_auto_party_renew&!var.conserving_mana&(player.combat|player.moving|(cycle.player&cycle.health.effective.pct<config.holy_heal_hp))&cycle.range<=40&((!cycle.tank&cycle.health.effective.pct<config.holy_party_renew_hp)|((player.moving|!player.combat)&cycle.tank&cycle.health.effective.pct<config.holy_renew_hp))&cycle.buff.renew.down
+    # If pressure deferred a priority cleanse, try it after the heals.
+    - call_action_list,name=urgent_dispels,if=config.holy_automatic_dispels&!var.dispel_first
+    - call_action_list,name=routine_dispels,if=config.holy_automatic_dispels&!var.dispel_pressure
+    - return,if=var.critical_patient
+    - fear_ward,cycle=tanks,if=config.maintain_fear_ward&(!player.combat|(!var.conserving_mana&var.group_healthy))&cycle.range<=30&cycle.buff.fear_ward.down.any
+    - inner_fire,range_check=none,if=buff.inner_fire.down&(!player.combat|!var.conserving_mana)
+    - call_action_list,name=ooc_buffs,if=!player.combat
+    - return,if=!player.combat
+    - dispel_magic,if=config.holy_automatic_dispels&config.purge_enemy_magic&var.hostile_target&var.group_healthy&target.combat&target.range<=30&target.purgeable.magic&(mana-action.dispel_magic.cost)*100>=mana.max*60
+
+  dungeon_defensives:
+    - healthstone,delay=250,if=healthstone.ready&health.pct<=config.holy_healthstone
+    - health_potion,delay=250,if=health_potion.ready&health.pct<=config.holy_healthpotion
+
+  emergency_instants:
+    - desperate_prayer,range_check=none,interrupt=true,if=player.health.effective.pct<35
+    - divine_grace,cycle=tanks,cycle_order=health.pct,interrupt=true,if=!cycle.self&cycle.range<=40&cycle.health.pct<50&cycle.health.effective.pct<35
+    - power_word_shield,cycle=members,cycle_order=health.pct,interrupt=true,if=cycle.range<=40&cycle.health.pct<35&cycle.health.effective.pct<35&cycle.debuff.weakened_soul.down.any&cycle.buff.power_word_shield.down.any
+
+  spot_rescue:
+    # Flash rescue first. If unavailable, Heal can still rescue a critical ally without a minimum deficit.
+    - flash_heal,cycle=members,cycle_order=health.pct,if=var.priest_needs_binding&!cycle.self&cycle.range<=40&cycle.health.effective.pct<config.binding_hp&cycle.health.effective.pct<config.holy_flash_hp&cycle.health.effective.pct<=player.health.effective.pct
+    - flash_heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.holy_flash_hp
+    - heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<35
+
+  moving_rescue:
+    - call_action_list,name=routine_shields,if=player.combat
+    - renew,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.holy_moving_renew_hp&cycle.buff.renew.down
+
+  mending:
+    - prayer_of_mending,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40
+    - prayer_of_mending,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=40&cycle.health.effective.pct<80
+
+  party_prayer:
+    - inner_focus,off_gcd=false,range_check=none,if=var.healing_focus_ready&action.prayer_of_healing.known&!action.prayer_of_healing.blocked&cooldown.prayer_of_healing.ready
+    - prayer_of_healing,cycle=members,cycle_order=player_first,if=cycle.player&cycle.range<=40
+
+  direct_heals:
+    - flash_heal,cycle=members,cycle_order=health.pct,if=var.priest_needs_binding&!cycle.self&cycle.range<=40&cycle.health.effective.pct<config.binding_hp
+    - inner_focus,off_gcd=false,range_check=none,if=var.greater_focus_ready&var.big_patient
+    - greater_heal,cycle=members,cycle_order=health.pct,if=cycle.player&cycle.range<=40&cycle.health.effective.pct<65&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+config.direct_min
+    - flash_heal,cycle=members,cycle_order=health.pct,if=cycle.player&cycle.range<=40&cycle.health.effective.pct>=config.holy_flash_hp&cycle.health.effective.pct<config.spot_flash_hp&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+1000
+
+  tank_renew:
+    - renew,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.holy_renew_hp&(!var.conserving_mana|cycle.health.effective.pct<config.holy_moving_renew_hp)&!cycle.buff.renew.up
+  routine_shields:
+    - power_word_shield,cycle=members,cycle_order=health.pct,if=cycle.range<=40&!cycle.buff.power_word_shield.up.any&!cycle.debuff.weakened_soul.up.any&((cycle.tank&cycle.health.pct<config.holy_tank_shield_hp&cycle.health.effective.pct<config.holy_tank_shield_hp&(!var.conserving_mana|player.moving&cycle.health.effective.pct<config.holy_moving_renew_hp))|(!cycle.tank&!var.conserving_mana&cycle.health.pct<config.holy_party_shield_hp&cycle.health.effective.pct<config.holy_party_shield_hp))
+
+  # Suppress the shared catch-all pass. Main schedules the generated lists.
+  auto_dispel: []
+  # BEGIN generated dispels (tools/priest_dispels.yaml)
+  urgent_dispels:
+    - dispel_magic,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=cycle.tank&cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1292375.down.any&cycle.debuff.1292376.down.any&(cycle.debuff.7645.up.any|cycle.debuff.14515.up.any|cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.13323.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.12096.up.any|cycle.debuff.12542.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.13005.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any|cycle.debuff.1326114.up.any|cycle.debuff.16798.up.any|cycle.debuff.6726.up.any|cycle.debuff.12528.up.any|cycle.debuff.18327.up.any|cycle.debuff.16838.up.any|cycle.debuff.17286.up.any|cycle.debuff.16104.up.any|cycle.debuff.16097.up.any)
+    - dispel_magic,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1292375.down.any&cycle.debuff.1292376.down.any&(cycle.debuff.7645.up.any|cycle.debuff.14515.up.any|cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.13323.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.12096.up.any|cycle.debuff.12542.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.13005.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any|cycle.debuff.1326114.up.any|cycle.debuff.16798.up.any|cycle.debuff.6726.up.any|cycle.debuff.12528.up.any|cycle.debuff.18327.up.any|cycle.debuff.16838.up.any|cycle.debuff.17286.up.any|cycle.debuff.16104.up.any|cycle.debuff.16097.up.any)
+  routine_dispels:
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1292375.down.any&cycle.debuff.1292376.down.any&(cycle.debuff.1283850.up.any|cycle.debuff.14518.up.any|cycle.debuff.17281.up.any|cycle.debuff.8245.up.any|cycle.debuff.17716.up.any|cycle.debuff.16430.up.any|cycle.debuff.18376.up.any|cycle.debuff.15732.up.any|cycle.debuff.15570.up.any|cycle.debuff.17146.up.any|cycle.debuff.15654.up.any|cycle.debuff.12674.up.any|cycle.debuff.14907.up.any|cycle.debuff.15532.up.any|cycle.debuff.13747.up.any)
+    - abolish_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.debuff.1258971.down.any&cycle.buff.abolish_disease.down.any&(cycle.debuff.1231580.up.any|cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any|cycle.debuff.16458.up.any|cycle.debuff.18270.up.any|cycle.debuff.3436.up.any|cycle.debuff.3439.up.any|cycle.debuff.16448.up.any|cycle.debuff.16128.up.any|cycle.debuff.23244.up.any)
+    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.debuff.1258971.down.any&cycle.buff.abolish_disease.down.any&(cycle.debuff.1231580.up.any|cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any|cycle.debuff.16458.up.any|cycle.debuff.18270.up.any|cycle.debuff.3436.up.any|cycle.debuff.3439.up.any|cycle.debuff.16448.up.any|cycle.debuff.16128.up.any|cycle.debuff.23244.up.any)
+  # END generated dispels
+
+  auto_rez:
+    - resurrection.mouseover,if=config.auto_rez&mouseover.dead&mouseover.friendly&mouseover.unitframe&!player.moving
+  ooc_buffs:
+    # Accept maintenance buffs from any Priest.
+    - prayer_of_fortitude,cycle=members,cycle_order=player_first,if=cycle.self&var.party_buff_window&action.prayer_of_fortitude.ready&var.missing_fortitude>=2&action.prayer_of_fortitude.cost<var.missing_fortitude*action.power_word_fortitude.cost
+    - power_word_fortitude,cycle=members,cycle_order=player_first,if=cycle.self&buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any
+    - power_word_fortitude,cycle=members,cycle_order=health.pct,if=config.buff_party&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.range<=30&cycle.buff.1229741.down.any
+    - prayer_of_spirit,cycle=members,cycle_order=player_first,if=cycle.self&var.party_buff_window&action.prayer_of_spirit.ready&var.missing_spirit>=2&action.prayer_of_spirit.cost<var.missing_spirit*action.divine_spirit.cost
+    - divine_spirit,cycle=members,cycle_order=player_first,if=cycle.self&buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any
+    - divine_spirit,cycle=members,cycle_order=health.pct,if=config.buff_party&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any&cycle.range<=30
+    - prayer_of_shadow_protection,cycle=members,cycle_order=player_first,if=cycle.self&var.party_buff_window&config.shadow_protection&action.prayer_of_shadow_protection.ready&var.missing_shadow_protection>=2&action.prayer_of_shadow_protection.cost<var.missing_shadow_protection*action.shadow_protection.cost
+    - shadow_protection,cycle=members,cycle_order=player_first,if=cycle.self&config.shadow_protection&buff.shadow_protection.down.any&cycle.buff.27683.down.any
+    - shadow_protection,cycle=members,cycle_order=health.pct,if=config.shadow_protection&config.buff_party&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any&cycle.range<=30
+
+config:
+  holy_flash_hp:
+    section: Holy Healing
+    label: Rescue Flash Heal below effective HP (%)
+    type: slider
+    min: 35
+    max: 90
+    default: 50
+  spot_flash_hp:
+    section: Holy Healing
+    label: Follow-up Flash Heal below effective HP (%)
+    description: Starts at the rescue cutoff and requires 1000 net missing HP. Zero disables this follow-up.
+    type: slider
+    min: 0
+    max: 75
+    default: 60
+  tank_flash_hp:
+    section: Holy Healing
+    label: Renewed tank Flash Heal below effective HP (%)
+    description: Starts at 60% or the higher Flash threshold. Requires Renew and 1000 net missing HP. Zero disables.
+    type: slider
+    min: 0
+    max: 80
+    default: 70
+  binding_hp:
+    section: Holy Healing
+    label: Holy Binding below effective HP (%)
+    description: Both priest and ally must be below this value. Set to zero without Holy Binding.
+    type: slider
+    min: 0
+    max: 90
+    default: 65
+  direct_min:
+    section: Holy Healing
+    label: Minimum net missing HP for Greater Heal
+    description: Applies to all players below 65% and to the Inner Focus check for Greater Heal.
+    type: slider
+    min: 500
+    max: 5000
+    default: 2200
+  holy_heal_hp:
+    section: Holy Healing
+    label: Heal health percent
+    type: slider
+    min: 40
+    max: 95
+    default: 70
+    description: Applies to ordinary Heal after the Flash follow-ups, including between pulls.
+  heal_min:
+    section: Holy Healing
+    label: Minimum net missing HP for Heal
+    description: The emergency Heal fallback below 35% bypasses this minimum.
+    type: slider
+    min: 0
+    max: 3000
+    default: 1200
+  holy_renew_hp:
+    section: Holy Healing
+    label: Tank Renew health percent
+    description: Apply missing Renew to tanks in combat. Moving rescue has a separate threshold.
+    type: slider
+    min: 50
+    max: 100
+    default: 90
+  holy_party_renew_hp:
+    section: Holy Healing
+    label: Non-tank Renew health percent
+    description: Routine party Renew at or above the mana floor, including while moving.
+    type: slider
+    min: 0
+    max: 100
+    default: 85
+  holy_auto_party_renew:
+    section: Holy Healing
+    label: Routine party Renew
+    description: Includes stationary top-ups below the Heal cutoff between pulls. Respects the mana floor and role thresholds. Moving rescue and combat tank maintenance remain independent.
+    type: checkbox
+    default: true
+  holy_moving_renew_hp:
+    section: Holy Healing
+    label: Moving rescue Renew health percent
+    type: slider
+    min: 0
+    max: 100
+    default: 70
+  holy_tank_shield_hp:
+    section: Holy Healing
+    label: Tank shield health percent
+    description: In combat, require both current and effective HP below this value. Stationary rescue Flash has priority. Emergency shields are separate.
+    type: slider
+    min: 0
+    max: 100
+    default: 50
+  holy_party_shield_hp:
+    section: Holy Healing
+    label: Non-tank shield health percent
+    description: In combat, check current and effective HP and the mana floor. Stationary rescue Flash has priority. Zero disables routine non-tank shields.
+    type: slider
+    min: 0
+    max: 100
+    default: 40
+  holy_poh_hp:
+    section: Holy Healing
+    label: Prayer of Healing health percent
+    description: Count injured living players within 40 yards. Prefer the priest as the party target. Wait while anyone in range is critical.
+    type: slider
+    min: 40
+    max: 95
+    default: 70
+  holy_poh_count:
+    section: Holy Healing
+    label: Group heal injured members
+    type: slider
+    min: 2
+    max: 5
+    default: 3
+  holy_auto_inner_focus:
+    section: Holy Healing
+    label: Automatic healing Inner Focus
+    description: Prepare Inner Focus for Prayer of Healing or Greater Heal in combat.
+    type: checkbox
+    default: true
+  holy_emergency_flash_interrupt:
+    section: Holy Healing
+    label: Emergency Flash Heal interrupts Heal
+    description: Allow Flash to interrupt Heal for an ally below 35% only when more than 1.5 seconds remain.
+    type: checkbox
+    default: true
+  holy_mana_conserve_pct:
+    section: Holy Healing
+    label: Conserve below mana percent
+    description: Limit routine Renew, shields and upkeep. Direct heals, Mending and Prayer remain available.
+    type: slider
+    min: 0
+    max: 50
+    default: 30
+  holy_healthstone:
+    section: Holy Healing
+    label: Holy Healthstone
+    type: slider
+    min: 0
+    max: 100
+    default: 40
+  holy_healthpotion:
+    section: Holy Healing
+    label: Holy Health Potion
+    type: slider
+    min: 0
+    max: 100
+    default: 25
+  holy_automatic_dispels:
+    section: Dispels
+    label: Automatic dispels
+    description: Only the listed friendly Magic and Disease effects within 30 yards. Enemy purge also requires its switch.
+    type: checkbox
+    default: true
+  holy_prioritize_dispels:
+    section: Dispels
+    label: Prioritize important dispels
+    description: Try urgent cleanses first unless one member is below 35% or three below 50% within 40 yards. Never interrupt a heal to dispel.
+    type: checkbox
+    default: true
+  purge_enemy_magic:
+    section: Utility
+    label: Purge enemy magic
+    description: Purge the selected enemy only if everyone in range is at least 90% HP and 60% mana will remain.
+    type: checkbox
+    default: true
+  auto_fade:
+    section: Utility
+    label: Automatic Fade when holding threat
+    type: checkbox
+    default: true
+  buff_party:
+    section: Buffs
+    label: Maintain party buffs
+    description: Buff nearby allies out of combat. Use group Prayers when they save mana.
+    type: checkbox
+    default: true
+  maintain_fear_ward:
+    section: Buffs
+    label: Maintain tank Fear Ward
+    description: Ward a detected tank between pulls or when the group is healthy and mana is above the conservation floor.
+    type: checkbox
+    default: false
+  shadow_protection:
+    section: Buffs
+    label: Maintain Shadow Protection
+    type: checkbox
+    default: false

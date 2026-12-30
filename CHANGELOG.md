@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Restored **Priest - Levelling - Dungeon Heal** for five-player healing across builds. Includes early Lesser Heal, independent Penance and Mending support, shared dungeon dispels and optional damage. Automatic tank selection and native Shoot replace the old tank picker and wand macro.
+- Levelling Dungeon defaults to Flash Heal below 50%, Penance below 75%, Greater Heal below 65%, moving rescue Renew below 70% and routine tank Shield below 75%. Holy Binding is opt-in with its own 65% cutoff. Stationary Renew between pulls is on independently of routine party Renew. Emergency heals can interrupt Smite.
+- Grouped all six Priest selector names under **Levelling**, **Endgame** and **Raid**. Level ranges, versions and the raid talent split appear in the descriptions. Filenames now match the selector names. The levelling dungeon filename was already correct. Settings and rotation logic are unchanged.
+
 ### Priest healers — 30 December 2026
 
 - **Holy Dungeon v2.2** can apply a missing Renew while stationary between pulls after direct heals. The patient must be below both the Heal and role cutoffs. Routine party Renew and the mana floor still apply. Combat priorities, shields, interruption rules and healing thresholds are unchanged from v2.1.
@@ -45,7 +49,7 @@
 
 - Discipline Dungeon Heal uses **Automatic dispels** for friendly cleanses and enemy magic purges. Lesser Heal remains an early levelling fallback.
 
-- Retained **Priest Discipline Dungeon Heal** for levels 1-60. Routine Heal starts below 80%, Penance 75%, Greater Heal 65%, Flash Heal 45%, and moving rescue Renew 70%. Tank upkeep uses the reported tank role automatically.
+- Retained **Priest - Endgame - Discipline Heal** with early-level fallbacks. Routine Heal starts below 70%, Penance 75%, Greater Heal 65%, Flash Heal 45%, and moving rescue Renew 70%. Tank upkeep uses the reported tank role automatically.
 - Dungeon healing now shields non-tanks below an adjustable 80% in combat. Routine Shield precedes routine single-target heals, including Penance, Flash Heal and Greater Heal. The separate 35% emergency Shield can still interrupt a cast.
 - Solo Levelling and Shadow Dungeon DPS now allow Devouring Plague on elementals and mechanicals.
 - Dungeon Heal refreshes Fortitude, Divine Spirit and optional Shadow Protection only out of combat, including their party-wide Prayers. In combat, it can refresh Inner Fire and optional tank Fear Ward when mana meets the conservation floor. Fear Ward also requires a healthy group. Enemy magic purge is enabled by default during quiet combat.

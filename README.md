@@ -4,17 +4,19 @@ Custom Priest rotations for **WoW Forever, levels 1–60**.
 
 | Rotation | Purpose |
 | --- | --- |
-| Priest Levelling (`priest-levelling.yaml`) | Solo levelling with conditional Shadowform damage and healing support. |
-| Priest Discipline Dungeon Heal (`priest-dungeon-heal.yaml`) | Levels 1-60, traditional shields and Penance. |
-| Priest Holy Dungeon Heal (`priest-holy-dungeon-heal.yaml`) | v2.2 for level 60 five-player groups. Tank-first Mending and healing between pulls. |
-| Priest Holy Raid Heal (`priest-holy-raid-heal.yaml`) | v5.3 for level 60 Holy in 10- and 20-player raids. Includes encounter-specific shields and dispels. |
-| Priest Shadow DPS (`priest-shadow-endgame-dps.yaml`) | Level 60 raid and dungeon damage with rotational Death, optional Inner Focus and mouseover Pain. |
+| Priest - Levelling - Solo (`priest-levelling-solo.yaml`) | Levels 1-60. Solo damage and healing support. |
+| Priest - Levelling - Dungeon Heal (`priest-levelling-dungeon-heal.yaml`) | Levels 1-60. Five-player dungeon healing for any build. |
+| Priest - Endgame - Discipline Heal (`priest-endgame-discipline-heal.yaml`) | Level 60 dungeon healing with Penance and Soul Warding. |
+| Priest - Endgame - Holy Heal (`priest-endgame-holy-heal.yaml`) | v2.2 for level 60 five-player groups. Tank-first Mending and healing between pulls. |
+| Priest - Endgame - Shadow DPS (`priest-endgame-shadow-dps.yaml`) | Level 60 raid and dungeon damage with rotational Death, optional Inner Focus and mouseover Pain. |
+| Priest - Raid - Holy Heal (`priest-raid-holy-heal.yaml`) | v5.3 for level 60 Holy in 10- and 20-player raids. Includes encounter-specific shields and dispels. |
 
 ## Setup
 
 1. Use an existing Forever setup with its shared rotation data.
 2. Copy the desired YAML files into `<application folder>/forever/custom/` or `<application folder>/forever/`.
-3. Select the profile in the rotation selector and review its settings and bindings before combat.
+3. If upgrading a manual installation, remove the older copy of each renamed profile to avoid duplicate entries.
+4. Select the profile again and review its settings and bindings before combat.
 
 These profiles are for Forever, not retail. Spell rank selection is automatic.
 
@@ -48,7 +50,7 @@ Prayer on themselves if it is ready, at least two people need it, and it costs
 less mana than the single casts combined. A tie favors singles. Bind each
 learned Prayer for self-casting and carry its reagent if your build requires one.
 
-### Priest Levelling
+### Priest - Levelling - Solo
 
 Leave Shadowform manually to heal. Once learned, Mind Flay can fill before
 Shadowform. Without it, offensive Penance and Smite remain available outside
@@ -88,18 +90,48 @@ for the reasoning behind finishing with a wand.
 
 ### Priest dungeon healing
 
-Select **Priest Discipline Dungeon Heal** for the original dungeon profile or
-**Priest Holy Dungeon Heal** for level 60 Holy with Prayer of Mending.
-The selector replaces the Healing Build dropdown. Forever saves your selection
-per talent group. Check the profile when changing talents within a group.
-Discipline retains the original filename and healing keys. Check saved values
-after the display name change. Holy has separate healing settings, including
-Healthstone and potion sliders under **Holy Healing**. The shared Defensives
-sliders still apply to Discipline.
+Choose **Priest - Levelling - Dungeon Heal** when you are the healer
+while levelling, including with a Shadow or hybrid build. **Priest - Levelling - Solo**
+is the separate solo damage profile. At 60 you can keep using the general
+healer or select **Priest - Endgame - Discipline Heal** for Penance and Soul Warding or
+**Priest - Endgame - Holy Heal** for the dedicated Prayer of Mending rotation.
 
-You can keep the boss targeted. Check that the party shows the correct tanks
-and verify healing bindings for yourself and other members. Only Discipline
-offers mouseover healing. Neither Holy profile uses a wand or Holy Nova.
+The filenames now match the selector names. Settings keys are unchanged. Check the selector
+and saved values after switching talent groups or importing a renamed profile.
+You can keep the boss targeted. Verify tank roles and healing bindings for
+yourself and other members. Levelling Dungeon and Discipline have optional
+mouseover healing. The two Holy profiles skip wand attacks and Holy Nova.
+
+#### Levelling dungeon defaults
+
+The healer uses learned spells and percentage thresholds at every level.
+Penance, Mending and Holy Nova are independent. Unavailable spells fall
+through to the next eligible action. There is no fixed minimum HP deficit. Check your healing
+bindings after training. If using a Shadow build, leave Shadowform before
+the pull until you confirm the in-form toggle works on your client.
+
+| Situation | Starting behavior |
+| --- | --- |
+| Critical injury | Below 35%, emergency instants come first. Stationary rescues try Penance, Flash Heal, Heal or early Lesser Heal, then Greater Heal if needed. Renew can help when direct heals are unavailable. |
+| Direct healing | Flash rescue below 50%, Penance below 75%, Greater Heal below 65%, Heal below 75%. Ready Penance gets priority over Flash in rescue range. Lesser Heal has its own 75% setting until any of Heal, Flash Heal or Greater Heal is learned. |
+| Prayer of Mending | In combat with no critical patient, prefer a tank within 40 yards, then a non-tank below 80%. The maximum HP setting starts at 100%. Zero disables both paths. |
+| Group healing | Prayer of Healing checks for three injured members below 70% within 40 yards while stationary. Holy Nova checks within 10 yards and requires AoE, the Nova toggle and the area safety checks. |
+| Shield and Renew | Routine Shield below 75% for tanks and 40% for others, with current and effective HP checks. Stationary direct heals go first. Emergency Shield remains at 35%. Existing Shield or Weakened Soul from any priest blocks another. Tank Renew below 90%. Routine party Renew defaults off. |
+| Movement | Eligible Holy Nova and routine shields precede moving rescue Renew below 70%. Optional moving top-ups start below 80%. Channels finish before queued actions. |
+| Mana and damage | Below 30% mana, conserve routine upkeep. Shared health and mana consumables apply. Mana-spending damage and wand filler both default off. Bind Shoot to use wand filler. |
+| Holy Binding | **Holy Binding talented** defaults off. Enable only if you have the passive. Below 65% effective HP on both you and an ally, prefer Flash Heal on the ally after Penance and before routine Greater Heal. Ordinary Flash rescue works without the talent. |
+| Between pulls | **Renew between pulls** defaults on. After direct heals, apply your missing Renew while stationary below the 80% top-up cutoff, with at least 30% mana. This works independently of combat Renew. The same cutoff applies to optional moving top-ups. |
+| Utility | Automatic dispels and enemy purge default on. Mouseover healing, tank Fear Ward and Shadow Protection default off. |
+
+While stationary in combat, emergency Flash can interrupt Heal or Lesser
+Heal with more than 1.5 seconds left. Emergency instants can interrupt
+those casts, Greater Heal or Prayer of Healing with more than 0.3 seconds
+left. A usable emergency rescue can interrupt Smite immediately when a
+member within 40 yards is critical. Penance channels are protected.
+
+After a respec, check the saved Holy Binding switch and Shield threshold.
+The profile does not infer passive talents such as Soul Warding from
+Penance or from your build. Adjust the tank Shield slider to suit your mana.
 
 #### Holy dungeon defaults (v2.2)
 
@@ -171,7 +203,7 @@ Warding** build, **21 Discipline / 30 Holy / 0 Shadow**.
 
 Twilight Focus reduces spell pushback. Holy Nova gives you an instant group heal
 for stacked injuries, including while moving. For Prayer of Mending, select
-**Priest Holy Dungeon Heal**. Soul Warding still
+**Priest - Endgame - Holy Heal**. Soul Warding still
 respects the target's Weakened Soul lockout. Let useful Penance ticks finish, reserve Flash
 Heal for speed, and alternate useful heals for Litany rather than adding casts
 just for its refund. With Holy Binding, Flash Heal on another member also heals
@@ -228,7 +260,7 @@ Discipline checks routine Shield after group heals and before routine Penance,
 then Flash Heal, Greater Heal, tank Renew and Heal.
 While moving, Discipline checks eligible Nova before routine Shield and rescue Renew.
 
-Automatic Holy Nova in Solo Levelling and Discipline Dungeon Heal requires AoE to be on.
+Automatic Holy Nova in Solo Levelling, Levelling Dungeon and Discipline Dungeon Heal requires AoE to be on.
 It skips if any detected enemy within 10 yards is idle. When enemies are nearby,
 recognized crowd control on visible enemy nameplates also blocks Nova. Nameplate
 checks can see farther than Nova's radius.
@@ -248,7 +280,7 @@ checks can see farther than Nova's radius.
 | Automatic Fade when holding threat | On | Allow Fade in combat when target threat is at least 3 or maximum nameplate threat is at least 2. |
 | Maintain party buffs | On | Buff nearby allies with Fortitude, Divine Spirit and enabled Shadow Protection while out of combat. Use group Prayers when they save mana. Turn off for self-buffing only. |
 | Maintain tank Fear Ward | Off | Apply a missing Ward to a detected tank within 30 yards before pulls. During combat, refresh it when group health and mana meet the configured thresholds. |
-| Automatic dispels | On | Cleanse listed friendly debuffs and allow eligible enemy magic purges. Both dungeon profiles check urgent dispels before routine healing when pressure allows, including while moving. See [dispel priorities](reference/priest-dispels.md). |
+| Automatic dispels | On | Cleanse listed friendly debuffs and allow eligible enemy magic purges. All three dungeon profiles check urgent dispels before routine healing when pressure allows, including while moving. See [dispel priorities](reference/priest-dispels.md). |
 | Purge enemy magic | On | With Automatic dispels on, remove a purgeable magic buff from your selected enemy within 30 yards when it is already fighting. Uses the group-health and post-cast mana floors even with paid damage off. Bind Dispel Magic for the hostile current target as well as for friendly members. |
 | Maintain Shadow Protection | Off | Enable missing Shadow Protection on yourself and, when party buffs are enabled, other members. |
 | Automatic Holy Nova | On | Use learned Nova for stacked injuries when AoE is on and the enemy safety checks above pass. |
@@ -280,13 +312,13 @@ needs a separate observation of the active cast/channel and injured member.
    In Holy, check Prayer of Healing with three injured players including yourself,
    then check stationary Renew between pulls with a small deficit.
 
-### Priest Holy Raid Heal
+### Priest - Raid - Holy Heal
 
 The [raid tankbuster audit](reference/priest-tankbusters-2026-12-20.md)
 lists potential pre-shields. Boss casts do not currently trigger Shield.
 
-Select **Priest Holy Raid Heal - 17-34 v5.3** for level 60 raids of 10 or
-20 players. The profile name refers to **17 Discipline / 34 Holy / 0 Shadow**.
+Select **Priest - Raid - Holy Heal** for level 60 raids of 10 or
+20 players. The v5.3 reference build is **17 Discipline / 34 Holy / 0 Shadow**.
 The earlier **16/35/0** progression build below is an alternative. Learning
 Holy Nova does not enable automatic Nova in this profile.
 
@@ -306,7 +338,7 @@ Holy Nova does not enable automatic Nova in this profile.
 | | | Spiritual Healing | 3/3 |
 | | | Prayer of Mending | 1/1 |
 
-In the raid talent group, select **Priest Holy Raid Heal**, set **Keybinds >
+In the raid talent group, select **Priest - Raid - Holy Heal**, set **Keybinds >
 AutoBind > Focus binds** to **Raid**, and run **AutoBind**. Verify the raid
 focus assignment keys, the learned heals' `@focus` keys and the self-heals'
 `@player` keys. You can keep the boss selected.
@@ -367,10 +399,10 @@ Shared mana settings still apply in raid. Check tank recognition, personal
 and raid healing bindings, and Prayer of Healing recipients before relying
 on the profile.
 
-### Priest Shadow DPS
+### Priest - Endgame - Shadow DPS
 
 Use the same profile for level 60 raids and dungeons. It replaces Shadow
-Dungeon DPS. Select **Priest Shadow DPS** after upgrading. Dungeon utility
+Dungeon DPS. Select **Priest - Endgame - Shadow DPS** after upgrading. Dungeon utility
 such as automatic dispels, group buffing, mouseover Death and wanding is
 manual here. Check saved Vampiric Embrace settings when switching to raid DPS.
 
@@ -442,12 +474,12 @@ only optional mouseover Plague uses an enemy lifetime estimate. See the
 
 ### Shared controls and bindings
 
-**Use time-to-die estimates** defaults on in Levelling and Discipline
-Dungeon Heal. Neither Holy healer uses these damage settings.
+**Use time-to-die estimates** defaults on in Solo Levelling, Levelling Dungeon
+and Discipline Dungeon Heal. Neither Holy healer uses these damage settings.
 
-All three healers default **Automatic dispels** and **Prioritize important
+All four healers default **Automatic dispels** and **Prioritize important
 dispels** to On. Only listed effects trigger a cleanse within 30 yards.
-Raid cleansing requires combat. The Holy profiles wait for casts and channels.
+Raid cleansing requires combat. Levelling Dungeon and both Holy profiles wait for casts and channels.
 Only Discipline offers **Interrupt heals for important dispels**, off by default.
 
 - Urgent cleanses go first unless one member is below 35% effective HP or
@@ -455,7 +487,7 @@ Only Discipline offers **Interrupt heals for important dispels**, off by default
   thresholds. Under pressure, healing goes first and routine cleanses wait.
 - In raid, Bandalar's Roots plus Heaven's Wrath takes first dispel priority.
   Other urgent Magic effects favor tanks. Mistrot, Dreadful Screech, Lucent
-  Beam and Fel Kindling are urgent. Wither uses Cure Disease. All three
+  Beam and Fel Kindling are urgent. Wither uses Cure Disease. All four
   healers treat Lunar Cascade as routine.
 - Coordinate Mark of Chaos, Arcane Bloom and Anara's Marks and Fires.
   These and Primal Attraction block all automatic Magic removal on the
@@ -470,7 +502,7 @@ After editing the [shared lists](tools/priest_dispels.yaml), run
 These maintenance commands require Python 3 and PyYAML. Players only need
 the selected profile and their usual shared rotation data.
 
-Levelling keeps **Utility > Automatic dispels** on by default with its own
+Solo Levelling keeps **Utility > Automatic dispels** on by default with its own
 limited Magic and Disease list. It does not use the healer priority controls.
 
 These tables cover the profiles' own settings. Additional shared settings cover

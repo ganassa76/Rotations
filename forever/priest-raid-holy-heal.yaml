@@ -1,0 +1,274 @@
+name: Priest - Raid - Holy Heal
+spec: 5
+description: Level 60 Holy for 10- and 20-player raids, v5.3 (17/34/0). Automatic PoH, filtered dispels and targeted healing for Ala'ro.
+# Check tank detection. Routine Greater Heal and Divine Grace require a tank.
+# Emergency instants below 35%. Flash rescue can fall back to Greater Heal on any member.
+# Automatic PoH uses raid injury counts. The target's subgroup is unknown.
+# Target friendly Ala'ro (250073) in combat to allow bear heals. Use normal target binds.
+# Change targets at transition. No automatic phase detection or cancellation of casts in progress.
+# Renew or another healer may need to finish a small gap. The mana limit is not a reserve.
+
+variables:
+  critical_patient: group.count(cycle.range<=40&cycle.health.effective.pct<35)>0
+  dispel_pressure: var.critical_patient|group.count(cycle.range<=40&cycle.health.effective.pct<50)>=3
+  dispel_first: config.automatic_dispels&config.raid_prioritize_dispels&!var.dispel_pressure
+  priest_needs_binding: player.health.effective.pct<config.binding_hp
+  alaro: target.exists&target.friendly&target.alive&target.npcid=250073&target.range<=40&target.health.max>0&target.health.deficit>0&target.health.deficit+target.heal_absorb>target.incoming_heals&!var.critical_patient
+  # Check actual bear HP for the finish. Net missing HP separately accounts for heals in flight.
+  alaro_paid: mana.pct>=config.alaro_mana_floor|target.health.pct>=90
+  alaro_big: target.health.deficit+target.heal_absorb>=target.incoming_heals+config.direct_min
+  well_free: group.count(cycle.self&cycle.debuff.1293537.up.any)>0
+  healing_focus_ready: "!var.well_free&!player.moving&buff.inner_focus.down&action.inner_focus.ready"
+  greater_focus_ready: var.healing_focus_ready&action.greater_heal.known&!action.greater_heal.blocked&cooldown.greater_heal.ready
+  # Mending and isolated Renew share this count. PoH counts players separately.
+  raid_injured: group.count(cycle.range<=40&cycle.health.effective.pct<75)
+  raid_pressure: var.raid_injured>=3&var.raid_injured*2>=group.count(cycle.health.pct>0)
+  big_patient: group.count(cycle.player&cycle.tank&cycle.range<=40&cycle.health.effective.pct>=config.flash_hp&cycle.health.effective.pct<65&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+config.direct_min)>0
+  # Living players form the denominator even when some are outside heal range.
+  poh_living: group.count(cycle.player)
+  poh_total: group.count(cycle.player&cycle.range<=40&(cycle.health.effective.pct<config.prayer_hp|(var.well_free&cycle.health.effective.pct<config.well_hp)))
+  poh_auto: var.poh_total>=3&var.poh_total*100>=var.poh_living*config.poh_auto_pct
+  poh_ready: "!player.moving&!var.critical_patient&var.poh_auto"
+  missing_fortitude: group.count(cycle.range<=30&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.buff.1229741.down.any)
+  missing_spirit: group.count(cycle.range<=30&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any)
+  missing_shadow_protection: group.count(cycle.range<=30&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any)
+
+lists:
+  main:
+    - return,if=!state.rotation|state.blocked_inputs|player.dead|mounted
+    # Rescue only with a usable instant. Never cancel first or infer the patient from focus.
+    - call_action_list,name=emergency_instants,if=player.combat&!player.channeling&(player.casting.greater_heal|player.casting.prayer_of_healing)&player.casting.remains>0.3&var.critical_patient&!player.stunned&!player.feared&!player.incapacitated&!player.charmed&!player.silenced
+    - return,if=player.casting|player.channeling
+    - call_action_list,name=spell_queue
+    - return,if=buff.drink.up|buff.food.up
+    - call_action_list,name=anti_cc,if=player.cc
+    - return,if=player.stunned|player.feared|player.incapacitated|player.charmed|player.silenced
+    - inner_fire,range_check=none,if=!player.combat&buff.inner_fire.down.any
+    - call_action_list,name=ooc_buffs,if=!player.combat&!target.combat
+    - call_action_list,name=tank_fear_ward,if=config.maintain_fear_ward&!player.combat
+    - return,if=!player.combat
+
+    - call_action_list,name=urgent_dispels,if=var.dispel_first&!player.casting&!player.channeling
+    - call_action_list,name=auto_heal
+    - call_action_list,name=emergency_instants
+    - call_action_list,name=spot_rescue,if=!player.moving
+    - renew,cycle=members,cycle_order=health.pct,if=player.moving&cycle.range<=40&cycle.health.effective.pct<config.flash_hp&((cycle.tank&cycle.health.effective.pct<config.tank_renew_hp)|(!cycle.tank&cycle.health.effective.pct<config.raid_renew_hp))&cycle.buff.renew.down
+
+    # Bandalar marks the recipients of Heaven's Wrath six seconds before impact.
+    - power_word_shield,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.debuff.1250387.up.any&cycle.debuff.weakened_soul.down.any&cycle.buff.power_word_shield.down.any
+    - call_action_list,name=auto_mana
+    - fade,range_check=none,if=target.threat>=3|nameplates.threat.max>=2
+    - call_action_list,name=mending
+    # Keep encounter dispels and player rescues available during a bear assignment.
+    - call_action_list,name=urgent_dispels,if=var.alaro&config.automatic_dispels&!var.dispel_first
+    - call_action_list,name=routine_dispels,if=var.alaro&config.automatic_dispels&!var.dispel_pressure
+    - call_action_list,name=alaro_healing,if=var.alaro
+    - call_action_list,name=raid_healing,if=var.poh_ready
+    # Anara's marks tick while their carriers move out for an assigned dispel.
+    - power_word_shield,cycle=members,cycle_order=health.pct,if=cycle.range<=40&(cycle.debuff.1271351.up.any|cycle.debuff.1271352.up.any)&cycle.debuff.weakened_soul.down.any&cycle.buff.power_word_shield.down.any
+    - flash_heal,cycle=members,cycle_order=health.pct,if=!player.moving&var.priest_needs_binding&!cycle.self&cycle.range<=40&cycle.health.effective.pct<config.binding_hp
+    # Keep this eligibility check in sync with big_patient for Inner Focus.
+    - inner_focus,off_gcd=false,range_check=none,if=var.greater_focus_ready&var.big_patient
+    - greater_heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.player&cycle.tank&cycle.range<=40&cycle.health.effective.pct>=config.flash_hp&cycle.health.effective.pct<65&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+config.direct_min
+    # Stationary follow-up, after higher priority direct heals.
+    - flash_heal,cycle=members,cycle_order=health.pct,if=!player.moving&cycle.player&cycle.range<=40&cycle.health.effective.pct>=config.flash_hp&cycle.health.effective.pct<config.spot_flash_hp&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+1000
+    - renew,cycle=members,cycle_order=health.pct,if=!player.moving&buff.inner_focus.down&var.raid_injured=1&cycle.range<=40&cycle.health.effective.pct>=35&cycle.health.effective.pct>=config.flash_hp&cycle.health.effective.pct<75&((cycle.tank&cycle.health.effective.pct<config.tank_renew_hp)|(!cycle.tank&cycle.health.effective.pct<config.raid_renew_hp))&cycle.buff.renew.down
+    - renew,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.tank_renew_hp&cycle.buff.renew.down
+    - renew,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=40&cycle.health.effective.pct<config.raid_renew_hp&cycle.buff.renew.down
+    # An override gives healing first chance. Fall through to urgent cleanses if no heal is usable.
+    - call_action_list,name=urgent_dispels,if=config.automatic_dispels&!var.dispel_first&!player.casting&!player.channeling
+    - call_action_list,name=routine_dispels,if=config.automatic_dispels&!var.dispel_pressure&!player.casting&!player.channeling
+    - call_action_list,name=tank_fear_ward,if=config.maintain_fear_ward&mana.pct>=30&group.count(cycle.range<=40&cycle.health.pct<90)=0
+    # Last tank follow-up.
+    - flash_heal,cycle=tanks,cycle_order=health.pct,if=!player.moving&!var.critical_patient&cycle.player&cycle.range<=40&cycle.buff.renew.up&cycle.health.effective.pct>=60&cycle.health.effective.pct>=config.flash_hp&cycle.health.effective.pct>=config.spot_flash_hp&cycle.health.effective.pct<config.tank_flash_hp&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+1000
+
+  emergency_instants:
+    - desperate_prayer,range_check=none,interrupt=true,if=player.health.effective.pct<35
+    - divine_grace,cycle=tanks,cycle_order=health.pct,interrupt=true,if=!cycle.self&cycle.range<=40&cycle.health.pct<50&cycle.health.effective.pct<35
+    - power_word_shield,cycle=members,cycle_order=health.pct,interrupt=true,if=cycle.range<=40&cycle.health.pct<35&cycle.health.effective.pct<35&cycle.debuff.weakened_soul.down.any&cycle.buff.power_word_shield.down.any
+
+  # Only while targeting Ala'ro. No Flash Heal on the bear.
+  alaro_healing:
+    # Maintain our own Renew for a sustained deficit, including when stationary.
+    # Avoid using an active Inner Focus on a HoT. Allow moving Renew for other deficits.
+    - renew,range_check=target,if=target.buff.renew.down&buff.inner_focus.down&(player.moving|target.health.deficit+target.heal_absorb>=target.incoming_heals+6000)
+    - inner_focus,off_gcd=false,range_check=none,if=var.greater_focus_ready&var.alaro_big
+    # Only an active Inner Focus permits a free cast below the mana limit.
+    - greater_heal,range_check=target,if=!player.moving&var.alaro_big&(var.alaro_paid|buff.inner_focus.up)
+
+  spot_rescue:
+    - flash_heal,cycle=members,cycle_order=health.pct,if=var.priest_needs_binding&!cycle.self&cycle.range<=40&cycle.health.effective.pct<config.binding_hp&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<=player.health.effective.pct
+    - flash_heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.flash_hp
+    - inner_focus,off_gcd=false,range_check=none,if=var.greater_focus_ready&group.count(cycle.range<=40&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<65)>0
+    - greater_heal,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.flash_hp&cycle.health.effective.pct<65
+
+  raid_healing:
+    # Called only while stationary and no one is critical. Mending already had its turn.
+    # Inner Focus still grants critical chance when Power Overwhelming makes PoH free.
+    - inner_focus,off_gcd=false,range_check=none,if=var.poh_ready&buff.inner_focus.down&action.inner_focus.ready&action.prayer_of_healing.known&!action.prayer_of_healing.blocked&cooldown.prayer_of_healing.ready
+    # Prefer an anchor below 60% after incoming heals, then any qualifying player.
+    - prayer_of_healing,cycle=members,cycle_order=health.pct,if=var.poh_auto&cycle.player&cycle.range<=40&cycle.health.effective.pct<60&(cycle.health.effective.pct<config.prayer_hp|(var.well_free&cycle.health.effective.pct<config.well_hp))
+    - prayer_of_healing,cycle=members,cycle_order=health.pct,if=var.poh_auto&cycle.player&cycle.range<=40&(cycle.health.effective.pct<config.prayer_hp|(var.well_free&cycle.health.effective.pct<config.well_hp))
+
+  tank_fear_ward:
+    - fear_ward,cycle=config.fear_ward_tank,if=cycle.tank&cycle.range<=30&cycle.buff.fear_ward.down.any
+    - fear_ward,cycle=tanks,if=!config.fear_ward_tank&cycle.range<=30&cycle.buff.fear_ward.down.any
+
+  mending:
+    - prayer_of_mending,cycle=members,cycle_order=health.pct,if=action.prayer_of_mending.last_used>=0&var.raid_pressure&cycle.range<=40&cycle.health.effective.pct<75
+    - prayer_of_mending,cycle=config.fear_ward_tank,if=config.fear_ward_tank&cycle.tank&cycle.range<=40
+    - prayer_of_mending,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40
+    - prayer_of_mending,cycle=members,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<75
+
+  # These guards apply to the whole patient, including when another allowed effect overlaps.
+  # Never strip allied control from either Primal Attraction carrier. Avoid Soul Rip variants.
+  # Council Moonfire creates a pool. Keep the patient protected unless the tank expects a prompt dispel.
+  # First priority is Roots plus Heaven's Wrath. The Wrath marker alone never triggers a cast.
+  # The other urgent raid effects are Roots, Fel Kindling, Dreadful Screech, Lucent Beam, Mistrot and Wither.
+  # Priority only while free to cast. The injury override remains in main.
+  # BEGIN generated dispels (tools/priest_dispels.yaml)
+  urgent_dispels:
+    - dispel_magic,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1292375.down.any&cycle.debuff.1292376.down.any&cycle.debuff.1269555.down.any&cycle.debuff.1286298.down.any&cycle.debuff.1286299.down.any&(config.council_moonfire|cycle.debuff.1280468.down.any)&cycle.debuff.1250381.up.any&cycle.debuff.1250387.up.any
+    - dispel_magic,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=cycle.tank&cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1292375.down.any&cycle.debuff.1292376.down.any&cycle.debuff.1269555.down.any&cycle.debuff.1286298.down.any&cycle.debuff.1286299.down.any&(config.council_moonfire|cycle.debuff.1280468.down.any)&(cycle.debuff.7645.up.any|cycle.debuff.14515.up.any|cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.13323.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.12096.up.any|cycle.debuff.12542.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.13005.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any|cycle.debuff.1326114.up.any|cycle.debuff.16798.up.any|cycle.debuff.6726.up.any|cycle.debuff.12528.up.any|cycle.debuff.18327.up.any|cycle.debuff.16838.up.any|cycle.debuff.17286.up.any|cycle.debuff.16104.up.any|cycle.debuff.16097.up.any|cycle.debuff.1250381.up.any|cycle.debuff.1290729.up.any|cycle.debuff.1269585.up.any|cycle.debuff.1300821.up.any|cycle.debuff.1293928.up.any|(config.council_moonfire&cycle.debuff.1280468.up.any))
+    - dispel_magic,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=!cycle.tank&cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1292375.down.any&cycle.debuff.1292376.down.any&cycle.debuff.1269555.down.any&cycle.debuff.1286298.down.any&cycle.debuff.1286299.down.any&(config.council_moonfire|cycle.debuff.1280468.down.any)&(cycle.debuff.7645.up.any|cycle.debuff.14515.up.any|cycle.debuff.118.up.any|cycle.debuff.12824.up.any|cycle.debuff.12825.up.any|cycle.debuff.12826.up.any|cycle.debuff.28270.up.any|cycle.debuff.13323.up.any|cycle.debuff.5782.up.any|cycle.debuff.6213.up.any|cycle.debuff.6215.up.any|cycle.debuff.12096.up.any|cycle.debuff.12542.up.any|cycle.debuff.853.up.any|cycle.debuff.5588.up.any|cycle.debuff.5589.up.any|cycle.debuff.10308.up.any|cycle.debuff.13005.up.any|cycle.debuff.3355.up.any|cycle.debuff.14308.up.any|cycle.debuff.14309.up.any|cycle.debuff.1326114.up.any|cycle.debuff.16798.up.any|cycle.debuff.6726.up.any|cycle.debuff.12528.up.any|cycle.debuff.18327.up.any|cycle.debuff.16838.up.any|cycle.debuff.17286.up.any|cycle.debuff.16104.up.any|cycle.debuff.16097.up.any|cycle.debuff.1250381.up.any|cycle.debuff.1290729.up.any|cycle.debuff.1269585.up.any|cycle.debuff.1300821.up.any|cycle.debuff.1293928.up.any|(config.council_moonfire&cycle.debuff.1280468.up.any))
+    - cure_disease,interrupt=true,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.debuff.1258971.down.any&cycle.buff.abolish_disease.down.any&(cycle.debuff.1288560.up.any)
+  routine_dispels:
+    - dispel_magic,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.magic&cycle.debuff.1295767.down.any&cycle.debuff.1313330.down.any&cycle.debuff.1271351.down.any&cycle.debuff.1271352.down.any&cycle.debuff.1270650.down.any&cycle.debuff.1270651.down.any&cycle.debuff.1292375.down.any&cycle.debuff.1292376.down.any&cycle.debuff.1269555.down.any&cycle.debuff.1286298.down.any&cycle.debuff.1286299.down.any&(config.council_moonfire|cycle.debuff.1280468.down.any)&(cycle.debuff.1283850.up.any|cycle.debuff.1322001.up.any)
+    - cure_disease,delay=500,cycle=members,cycle_order=health.pct,if=cycle.range<=30&cycle.dispelable.disease&cycle.debuff.1258971.down.any&cycle.buff.abolish_disease.down.any&(cycle.debuff.1231580.up.any|cycle.debuff.1289531.up.any|cycle.debuff.1289532.up.any|cycle.debuff.17745.up.any|cycle.debuff.18149.up.any|cycle.debuff.16143.up.any)
+  # END generated dispels
+
+  ooc_buffs:
+    # Accept maintenance buffs from any Priest.
+    - prayer_of_fortitude,cycle=members,cycle_order=player_first,if=cycle.self&config.buff_party&action.prayer_of_fortitude.ready&var.missing_fortitude>=2&action.prayer_of_fortitude.cost<var.missing_fortitude*action.power_word_fortitude.cost
+    - power_word_fortitude,cycle=members,cycle_order=player_first,if=(cycle.self|config.buff_party)&cycle.buff.power_word_fortitude.down.any&cycle.buff.prayer_of_fortitude.down.any&cycle.range<=30&cycle.buff.1229741.down.any
+    - prayer_of_spirit,cycle=members,cycle_order=player_first,if=cycle.self&config.buff_party&action.prayer_of_spirit.ready&var.missing_spirit>=2&action.prayer_of_spirit.cost<var.missing_spirit*action.divine_spirit.cost
+    - divine_spirit,cycle=members,cycle_order=player_first,if=(cycle.self|config.buff_party)&cycle.buff.divine_spirit.down.any&cycle.buff.prayer_of_spirit.down.any&cycle.range<=30
+    - prayer_of_shadow_protection,cycle=members,cycle_order=player_first,if=cycle.self&config.buff_party&config.shadow_protection&action.prayer_of_shadow_protection.ready&var.missing_shadow_protection>=2&action.prayer_of_shadow_protection.cost<var.missing_shadow_protection*action.shadow_protection.cost
+    - shadow_protection,cycle=members,cycle_order=player_first,if=config.shadow_protection&(cycle.self|config.buff_party)&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any&cycle.range<=30
+
+config:
+  alaro_mana_floor:
+    section: Healing
+    label: Ala'ro - conserve below mana (%)
+    description: Pause paid direct heals on the bear below this mana until he reaches 90% actual HP. Renew and Greater Heal with active Inner Focus remain available. Zero disables conservation.
+    type: slider
+    min: 0
+    max: 100
+    default: 25
+  direct_min:
+    section: Healing
+    label: Minimum missing HP for a large heal
+    description: Net missing HP after incoming heals and heal absorbs. Applies to routine tank Greater Heal below 65% and to Ala'ro.
+    type: slider
+    min: 500
+    max: 5000
+    default: 2200
+  poh_auto_pct:
+    section: Prayer of Healing
+    label: Automatic PoH - injured share of living players (%)
+    description: At least three in range and this share of living players must qualify. Raise to 60 for more conservative automatic casts. Does not detect raid subgroups.
+    type: slider
+    min: 30
+    max: 100
+    default: 50
+  well_hp:
+    section: Prayer of Healing
+    label: Power Overwhelming - PoH below HP (%)
+    description: While you have spell 1293537, widen PoH eligibility only. Set equal to normal prayer threshold to disable widening.
+    type: slider
+    min: 0
+    max: 100
+    default: 90
+  flash_hp:
+    section: Healing
+    label: Flash Heal below effective health (%)
+    type: slider
+    min: 0
+    max: 75
+    default: 50
+  spot_flash_hp:
+    section: Healing
+    label: Stationary follow-up Flash Heal below effective HP (%)
+    description: After other direct and group heals. Requires 1000 missing after incoming heals and healing absorbs. Set to zero to disable.
+    type: slider
+    min: 0
+    max: 75
+    default: 60
+  tank_flash_hp:
+    section: Healing
+    label: Tank Flash Heal below effective HP (%)
+    description: Requires a stationary priest, Renew on the tank and 1000 net missing HP. Starts at 60% or the higher Flash threshold. Set to zero to disable.
+    type: slider
+    min: 0
+    max: 75
+    default: 70
+  binding_hp:
+    section: Healing
+    label: Holy Binding ally Flash Heal below effective health (%)
+    description: When both you and an ally are injured, Flash Heal the ally for the passive self-heal. Set to zero without Holy Binding.
+    type: slider
+    min: 0
+    max: 90
+    default: 65
+  tank_renew_hp:
+    section: Healing
+    label: Tank Renew below effective health (%)
+    type: slider
+    min: 0
+    max: 100
+    default: 90
+  raid_renew_hp:
+    section: Healing
+    label: Non-tank Renew below effective health (%)
+    type: slider
+    min: 0
+    max: 100
+    default: 85
+  prayer_hp:
+    section: Healing
+    label: Widespread raid damage below effective health (%)
+    description: Normal effective health cutoff. Mending keeps its original half-raid check below 75%. The Well setting may widen PoH eligibility.
+    type: slider
+    min: 0
+    max: 100
+    default: 80
+  buff_party:
+    section: Buffs
+    label: Maintain raid buffs
+    type: checkbox
+    default: true
+  shadow_protection:
+    section: Buffs
+    label: Maintain Shadow Protection
+    type: checkbox
+    default: false
+  maintain_fear_ward:
+    section: Buffs
+    label: Maintain tank Fear Ward
+    type: checkbox
+    default: false
+  fear_ward_tank:
+    section: Buffs
+    label: Fear Ward and Mending tank
+    description: Prefer this tank for the opener and low-pressure Mending. Later Mending prioritizes injured members during widespread damage. Reserve Fear Ward for this tank when enabled.
+    type: unit_select
+    filter: tanks
+    max: 1
+  council_moonfire:
+    section: Dispels
+    label: Council - auto-dispel Lady Starsong Moonfire
+    description: Leaves an Arcane pool on removal. Enable only if your tank expects a prompt dispel and can move. Off blocks automatic Magic dispels on that carrier.
+    type: checkbox
+    default: false
+  raid_prioritize_dispels:
+    section: Dispels
+    label: Prioritize important dispels
+    description: Defer priority dispels for one member below 35% or three below 50% within 40 yards. No mid-cast dispel interruptions.
+    type: checkbox
+    default: true
+  automatic_dispels:
+    section: Dispels
+    label: Automatic dispels
+    description: Listed Magic and Disease effects within 30 yards only. Coordinate Mark of Chaos, Arcane Bloom, Anara’s Marks and Fires, Council Moonfire and Mycosis. Never cleanse Soul Rip.
+    type: checkbox
+    default: true
