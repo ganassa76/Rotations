@@ -68,11 +68,11 @@ lists:
     - inner_fire,range_check=none,if=buff.inner_fire.down&(!player.combat|!var.conserving_mana)
     - call_action_list,name=ooc_buffs,if=!player.combat
     - call_action_list,name=offense,if=var.damage_allowed&target.combat&!var.dispel_pressure&!var.critical_patient
+    - shoot,if=(config.wand|config.wand_fallback)&var.hostile_target&target.combat&target.range<=30&!player.moving&swing.ranged.remains>=9999
 
   offense:
     - dispel_magic,if=config.automatic_dispels&config.purge_enemy_magic&target.range<=30&target.purgeable.magic&(mana-action.dispel_magic.cost)*100>=mana.max*config.dps_mana_pct
     - call_action_list,name=dps_list,if=config.auto_damage
-    - shoot,if=config.wand&target.range<=30&!player.moving&swing.ranged.remains>=9999
 
   emergency_rescue:
     - call_action_list,name=emergency_instants
@@ -156,6 +156,12 @@ lists:
     - renew,cycle=tanks,cycle_order=health.pct,if=cycle.range<=40&cycle.health.effective.pct<config.renew_hp&(!var.conserving_mana|cycle.health.effective.pct<config.moving_renew_hp)&!cycle.buff.renew.up
 
 config:
+  wand_fallback:
+    section: Mana
+    label: Allow wand fallback
+    description: Use Shoot last when no one is critical, even below the damage health and mana floors. Equip a wand and bind Shoot.
+    type: checkbox
+    default: true
   wand:
     section: Mana
     label: Prefer wand filler
@@ -371,7 +377,7 @@ config:
   dps_above_hp:
     section: Healing
     label: DPS minimum group health percent
-    description: Minimum current health within 40 yards for damage, wand shots, enemy purge and in-combat Fear Ward.
+    description: Minimum current health within 40 yards for mana-spending damage, enemy purge and in-combat Fear Ward. Does not limit Shoot.
     type: slider
     min: 0
     max: 100

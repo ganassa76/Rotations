@@ -8,7 +8,7 @@ Custom Priest rotations for **WoW Forever, levels 1–60**.
 | Priest - Levelling - Dungeon Heal (`priest-levelling-dungeon-heal.yaml`) | Levels 1-60. Five-player dungeon healing for any build. |
 | Priest - Endgame - Discipline Heal (`priest-endgame-discipline-heal.yaml`) | Level 60 dungeon healing with Penance and Soul Warding. |
 | Priest - Endgame - Holy Heal (`priest-endgame-holy-heal.yaml`) | v2.2 for level 60 five-player groups. Tank-first Mending and healing between pulls. |
-| Priest - Endgame - Shadow DPS (`priest-endgame-shadow-dps.yaml`) | Level 60 raid and dungeon damage with rotational Death, optional Inner Focus and mouseover Pain. |
+| Priest Shadow DPS - Forever v7.5 (`priest-endgame-shadow-dps.yaml`) | Level 60 dungeons and 10- or 20-player raids. Manual pull, optional Focus before Flay and fast multidotting. |
 | Priest - Raid - Holy Heal (`priest-raid-holy-heal.yaml`) | v5.3 for level 60 Holy in 10- and 20-player raids. Includes encounter-specific shields and dispels. |
 
 ## Setup
@@ -56,16 +56,26 @@ Leave Shadowform manually to heal. Once learned, Mind Flay can fill before
 Shadowform. Without it, offensive Penance and Smite remain available outside
 form. A stationary pull tries Mind Blast first, with Inner Focus when available
 and CDs enabled. Moving or choosing instant tagging puts Pain first.
-Both damage profiles wait for DoTs to expire and skip recognized crowd control.
-AoE enables mouseover Pain and levelling Death only against enemies in combat
-with a group threat or targeting signal. Bind those mouseover variants.
-Levelling and Shadow DPS wait two seconds after a successful Pain cast before suggesting
-Pain again through either binding. This can delay a second target or a retry
-after a resist. Other spells stay available during this window.
+
+**Keep a plain Inner Focus binding for Solo.** The endgame macro below blocks
+Focus before combat. Solo can keep requesting it ahead of Blast. If you share
+that macro binding, switch CDs off for the Solo pull or use instant tagging.
+
+Solo waits two seconds after a successful Pain through either binding, even
+with AoE on. Mouseover Pain and Death need AoE, combat, a group targeting or
+threat signal and the matching mouseover bindings. Once you are in combat,
+selecting an idle enemy can start a new pull. Both damage profiles check
+specific control effects. Neither profile checks Blind or Gouge before
+attacking a selected or hovered enemy.
+
+Emergency Shield can interrupt a channel. Flash Heal, Heal and Lesser Heal
+require standing still outside Shadowform. If you cannot rescue an ally, Solo can resume
+damage or re-enter form while they are still critical. Pause for manual
+healing or use the dungeon healer when responsible for the group.
 
 | Setting | Default | Behaviour |
 | --- | --- | --- |
-| Wand use | Off | Equip a wand and bind Shoot first. Fallback only shoots when no spell qualifies. Conserve mana also shoots below 35% mana or with at most three seconds left on a non-boss. Without a positive estimate it uses 15% enemy HP for finishing. |
+| Wand use | Fallback only | Equip a wand and bind Shoot. The default shoots only when no spell qualifies. Conserve mana also shoots below 35% mana or with at most three seconds left on a non-boss. Without a positive estimate it uses 15% enemy HP for finishing. |
 | Prefer instant Pain on pull | Off | Use for tagging instead of a stationary Mind Blast opener. |
 | Mouseover Pain in AoE | On | Turn off to isolate selected-target Pain while keeping mouseover Death available. Verify the mouseover binding actually hits the hovered enemy. |
 | Allow Plague outside Shadowform | Off | Requires at least 50% mana outside form. |
@@ -76,14 +86,14 @@ after a resist. Other spells stay available during this window.
 | Emergency Flash Heal interrupts slow heals | On | Allows emergency Flash Heal to replace Heal or Lesser Heal. |
 | Self and party direct heal health percent | 50% | Also governs party Renew and the moving self-shield. |
 | Self Renew and between-pull recovery health percent | 70% | Self Renew in combat, recovery outside combat and automatic Shadowform re-entry. |
-| Emergency Psychic Scream | Off | Requires emergency health and two engaged enemies within eight yards. |
+| Emergency Psychic Scream | Off | Requires emergency health and two engaged enemies within eight yards. Keep AoE on for this option. With AoE off the enemy count is capped at one. |
 | Automatic Holy Nova | Off | Moving outside form with AoE enabled, two nearby engaged enemies and no detected nearby idle enemies or visible listed control effects. |
 | Maintain party buffs | On | Fortitude and Divine Spirit between pulls. |
 | Maintain Shadow Protection | Off | Include Shadow Protection between pulls. |
 | Automatic dispels | On | See the shared dispel list below. |
 
-The old wand switches no longer control this profile. Choose a wand mode after
-checking your binding. Totem shots are manual. The separate below-20% Death
+Check **Wand use** after upgrading if your saved mode was Off.
+Totem shots are manual. The separate below-20% Death
 override and independent party and out-of-combat healing sliders have been retired.
 See [Icy Veins' levelling rotation](https://www.icy-veins.com/wow-forever/shadow-priest-leveling)
 for the reasoning behind finishing with a wand.
@@ -100,7 +110,7 @@ The filenames now match the selector names. Settings keys are unchanged. Check t
 and saved values after switching talent groups or importing a renamed profile.
 You can keep the boss targeted. Verify tank roles and healing bindings for
 yourself and other members. Levelling Dungeon and Discipline have optional
-mouseover healing. The two Holy profiles skip wand attacks and Holy Nova.
+mouseover healing. The two Holy profiles skip Holy Nova.
 
 #### Levelling dungeon defaults
 
@@ -118,7 +128,7 @@ the pull until you confirm the in-form toggle works on your client.
 | Group healing | Prayer of Healing checks for three injured members below 70% within 40 yards while stationary. Holy Nova checks within 10 yards and requires AoE, the Nova toggle and the area safety checks. |
 | Shield and Renew | Routine Shield below 75% for tanks and 40% for others, with current and effective HP checks. Stationary direct heals go first. Emergency Shield remains at 35%. Existing Shield or Weakened Soul from any priest blocks another. Tank Renew below 90%. Routine party Renew defaults off. |
 | Movement | Eligible Holy Nova and routine shields precede moving rescue Renew below 70%. Optional moving top-ups start below 80%. Channels finish before queued actions. |
-| Mana and damage | Below 30% mana, conserve routine upkeep. Shared health and mana consumables apply. Mana-spending damage and wand filler both default off. Bind Shoot to use wand filler. |
+| Mana and damage | Below 30% mana, conserve routine upkeep. Shared health and mana consumables apply. Mana-spending damage defaults off. Allow wand fallback defaults on. Prefer wand filler defaults off and skips Smite when enabled. |
 | Holy Binding | **Holy Binding talented** defaults off. Enable only if you have the passive. Below 65% effective HP on both you and an ally, prefer Flash Heal on the ally after Penance and before routine Greater Heal. Ordinary Flash rescue works without the talent. |
 | Between pulls | **Renew between pulls** defaults on. After direct heals, apply your missing Renew while stationary below the 80% top-up cutoff, with at least 30% mana. This works independently of combat Renew. The same cutoff applies to optional moving top-ups. |
 | Utility | Automatic dispels and enemy purge default on. Mouseover healing, tank Fear Ward and Shadow Protection default off. |
@@ -136,8 +146,8 @@ Penance or from your build. Adjust the tank Shield slider to suit your mana.
 #### Holy dungeon defaults (v2.2)
 
 The [six Stratholme runs](reference/holy-stratholme-2026-12-13/README.md)
-inform the starting values. Holy Dungeon has 27 local settings. It uses
-Healthstones and health potions but skips automatic mana potions and damage.
+inform the starting values. Holy Dungeon uses Healthstones and health potions
+but skips automatic mana potions and mana-spending damage.
 
 **When someone is critical**, emergency instants take priority below 35%
 effective HP. Emergency Shield also requires current HP below 35%, no
@@ -152,6 +162,7 @@ missing HP**, calculated as missing HP plus healing absorbs minus incoming heals
 
 | Holy Dungeon setting | Default (range) | What it controls |
 | --- | --- | --- |
+| Allow wand fallback | On | Shoot after healing, utility and enemy purge. Critical injuries block new shots. |
 | Rescue Flash Heal | 50% (35–90%) | Stationary rescue before Mending and routine heals. |
 | Follow-up Flash Heal | 60% (0–75%) | From the rescue cutoff up to this limit, require 1,000 net missing HP. |
 | Renewed tank Flash Heal | 70% (0–80%) | In combat, require your Renew and 1,000 net missing HP. Starts at the highest of 60% and the two Flash thresholds. |
@@ -275,7 +286,8 @@ checks can see farther than Nova's radius.
 | Shadow Word: Death enemy health limit (HP) | 300 HP (0–5000) | With mana-spending damage enabled, try Death before Pain and Smite when the selected enemy is in combat and at or below this remaining HP. Requires your current health above 50%. Enter 0 to disable Death. |
 | DPS minimum group health percent | 90% (0–100%) | You and living members within 40 yards must meet this threshold on current HP for Death, Pain, Smite, an enemy purge or an in-combat Fear Ward. Hostile actions skip recognized crowd control. An active wand attack continues under the client's usual rules. |
 | DPS minimum mana percent | 60% (50–100%) | Mana to keep after Death, Pain, Smite or an enemy Dispel Magic. Wand filler has no mana requirement. |
-| Prefer wand filler | Off | Skip Smite and allow wand filler even with mana-spending damage off. |
+| Allow wand fallback | On | Shoot after all eligible spells, even with mana-spending damage off. |
+| Prefer wand filler | Off | Skip Smite and allow wand filler even with fallback off. |
 | Automatic healing Inner Focus | On | In combat, prepare Inner Focus immediately before a qualifying Prayer of Healing or Greater Heal. Turning it off leaves both heals available at their normal mana cost. |
 | Automatic Fade when holding threat | On | Allow Fade in combat when target threat is at least 3 or maximum nameplate threat is at least 2. |
 | Maintain party buffs | On | Buff nearby allies with Fortitude, Divine Spirit and enabled Shadow Protection while out of combat. Use group Prayers when they save mana. Turn off for self-buffing only. |
@@ -379,6 +391,7 @@ targets at the phase transition. An ongoing cast can still finish.
 
 | Holy Raid setting | Default (range) | What it controls |
 | --- | --- | --- |
+| Allow wand fallback | On | Shoot after the last tank follow-up. Critical injuries and friendly targets block new shots. |
 | Ala'ro mana floor | 25% (0–100%) | Below the floor, pause paid Greater Heal on the bear until 90% actual HP. Renew and Greater Heal with active Inner Focus remain eligible. |
 | Minimum missing HP for a large heal | 2,200 HP (500–5,000) | Net deficit for Ala'ro and routine tank Greater Heal. The tank must be at or above the Flash threshold and below 65%. |
 | Automatic PoH injured share | 50% (30–100%) | Share of all living players required. Only qualifying players within 40 yards count toward it. |
@@ -399,12 +412,18 @@ Shared mana settings still apply in raid. Check tank recognition, personal
 and raid healing bindings, and Prayer of Healing recipients before relying
 on the profile.
 
-### Priest - Endgame - Shadow DPS
+### Priest Shadow DPS - Forever v7.5
 
-Use the same profile for level 60 raids and dungeons. It replaces Shadow
-Dungeon DPS. Select **Priest - Endgame - Shadow DPS** after upgrading. Dungeon utility
-such as automatic dispels, group buffing, mouseover Death and wanding is
-manual here. Check saved Vampiric Embrace settings when switching to raid DPS.
+Select **Priest Shadow DPS - Forever v7.5** for level 60 dungeons and 10- or
+20-player raids. The filename is unchanged. Review the new settings after
+switching profiles. There are no encounter-specific rules.
+
+**Before the pull**, select the right enemy and time Mind Blast manually.
+Automatic damage waits until both you and your selected enemy are in combat.
+Leave Force Combat off for this protection. Once you are fighting, an enemy
+engaged by another group can still qualify. Auto Combat does not control this profile.
+Target changes, potions, Vampiric Embrace, Silence, dispels, racials
+and group buffs other than optional Fear Ward are manual.
 
 #### Level 60 reference build
 
@@ -430,47 +449,67 @@ uses **17 Discipline / 0 Holy / 34 Shadow**. Talent string
 
 #### Priority and controls
 
-The profile maintains Inner Fire and Shadowform even in combat. Routine damage,
-buffs, Fade and Shield wait for Mind Flay to finish. The manual spell queue and
-optional Silence take priority over that check. **Enable the rotation only when ready to attack.**
-It can pull an idle selected enemy or break crowd control, even with Auto Combat
-off. Pause it if you want to stay out of Shadowform to heal.
+With a living, attackable enemy in combat selected, the default order is
+**missing Pain → missing Plague → eligible mouseover Pain → Mind Blast →
+Death → Focus when eligible → Mind Flay → Shoot**. Stand still for Blast, Flay and Shoot.
+Plague always uses the selected target. It has no creature-type or remaining
+lifetime check. Tab changes the target for the entire rotation.
 
-Mind Blast is the first damage spell, followed by missing Pain, Plague,
-Death, optional mouseover Pain, optional Vampiric Embrace and Mind Flay.
-Both Pain bindings share a two-second retry window across all enemies. During
-that window other spells stay eligible, even if the aura still reads missing.
-Mind Blast and Mind Flay require standing still. Simia handles range, cooldowns
-and usability. Mind Blast can open before combat, still works without Shadowform
-and ignores estimates of enemy lifetime. An active Inner Focus moves Mind Blast
-ahead of Fade and routine buffs when the pairing option is enabled. Emergency
-Shield retains priority. A target swap, movement or unavailable Blast can still
-let another spell use Focus.
-Bind Fear Ward for friendly group members if you enable tank upkeep. Other
-group buffs, dispels, consumables, racials, wanding and target changes remain manual.
+Inner Fire and Shadowform are maintained in and out of combat. A channel
+holds the profile's spell queue, utility and damage. An active Focus can put
+a new Flay ahead of the queue, Shield and Fade. **Use a direct key for an
+urgent rescue.** Pause the rotation to stay out of form for healing.
+
+**CDs on** allows Inner Focus, its optional Analyzer macro and Eye of the Beast
+on any engaged enemy. Keep **CDs off** on trash to save them for the next
+boss. Switching CDs off after Focus still lets Mind Flay use the buff.
+A target change can send that Flay to a different enemy.
 
 | Setting | Default | Behaviour |
 | --- | --- | --- |
-| Use Shadow Word Death on cooldown | On | Uses Death on the selected enemy throughout the fight. Disable before dangerous incoming damage. |
-| Minimum priest health percent for Death | 70% | Checks current HP only. Backlash and a boss hit can still kill you. |
-| Inner Focus for Mind Blast | On | With CDs enabled, prepare while stationary, outside a cast, with five of your Shadow Weaving stacks and a ready, in-range Blast. Normal damage continues without the talent. |
-| Check disease eligibility for Plague | On | Skip elemental and mechanical units for selected and mouseover Plague. Disable for exceptions. This only bypasses the creature-type filter. |
-| Maintain Vampiric Embrace | Off | Enable for group healing on your selected enemy. |
-| Fade at high threat | On | React to threat level 2 or 3. Disable for manual threat control. |
-| Maintain tank Fear Ward | Off | Cast when ready on a tank within 30 yards who lacks Fear Ward from any Priest. Works in and out of combat, including while moving. Waits for casts and channels. |
-| Fear Ward tank | Automatic | Leave empty for any eligible tank. Selecting one reserves the ward for them even when they are out of range or already protected. |
-| Interrupt with Silence | Off | Requires learned Silence. Can interrupt your own Mind Flay. |
-| Shield yourself below 35% health | Off | Requires current and effective HP below 35%, and a self binding. Waits for casts and channels. |
-| Mouseover Plague in AoE | Off | Enable only with Devouring Contagion and a verified mouseover Plague binding. Hover a dying engaged enemy with under twelve seconds left, or under 20% HP if the estimate is nonpositive. This spends the primary Plague cooldown. |
-| Mouseover Pain in AoE | On | Enable AoE and hover an engaged enemy. Bind mouseover Pain or disable this option. Death stays on your selected target. |
+| Inner Focus before Mind Flay | On | With CDs on and the priest in combat, wait for at least four of your Shadow Weaving stacks and a ready, in-range Flay at filler priority. Disable this setting for manual pairing. |
+| Use Eye of the Beast after Inner Focus | On | Requires CDs on and a recorded Focus this fight, including a manual one. Disable separately for manual Eye use. |
+| Minimum seconds after Inner Focus for Eye | 20 s (20–90) | Counts from the latest Focus cast even if Analyzer failed. Eye can fire late or miss the fight. |
+| Use Shadow Word Death on cooldown | On | Selected enemy only. Disable before dangerous damage. |
+| Minimum priest health percent for Death | 70% (50–100) | Current HP only. A nonlethal hit can cost 30% of maximum HP in backlash. |
+| Mouseover Pain in AoE | On | Requires AoE, your combat flag, an eligible selected enemy and a hovered enemy fighting your group. Verify the mouseover binding or disable for Tab only. |
+| Allow consecutive Pain casts | On | With AoE on, removes the two-second retry check for both bindings. Turn off if the same enemy gets duplicate casts. |
+| Prioritise mouseover Pain before Blast and Death | On | Turn off to put both direct attacks ahead of mouseover Pain. |
+| Minimum estimated add lifetime for mouseover Pain | 0 s (0–24) | Zero disables the check. A positive cutoff skips shorter positive estimates. Unknown estimates still pass. Never affects Tab targeting. |
+| Allow wand fallback | On | Shoot only if no spell qualifies, including Mind Flay. |
+| Fade at high threat | On | Checks selected-target threat level 2 or 3 while in combat. |
+| Maintain tank Fear Ward | Off | Ward an unprotected tank within 30 yards between casts and channels. Check group bindings. |
+| Fear Ward tank | Automatic | Choose a tank to reserve Ward for them even when they are already warded or out of range. |
+| Shield yourself below 35% health | Off | Requires combat, a self binding, both current and effective HP below 35%, no Shield and no Weakened Soul. |
 
-Check a boss pull for full Mind Flay channels and Inner Focus consumption by
-Mind Blast. On trash, try moving with a second enemy hovered, then switch AoE
-off. Confirm Pain stays on your selected target alone after existing DoTs expire.
-This differs from the [MythicSim Shadow preset](https://api.mythicsim.com/api/forever/rotations?spec=Shadow%20Priest)
-when both Mind Blast and DoTs are due. Mind Blast takes priority here, and
-only optional mouseover Plague uses an enemy lifetime estimate. See the
-[timing comparison](reference/shadow-priority-2026-12-14.md) for the trade-off.
+#### Optional Weakness Analyzer macro
+
+Use a plain **Inner Focus** binding to keep Analyzer manual.
+To try both together, equip [Weakness Analyzer](https://db.icy-veins.com/wow-forever/items/272438)
+and put this macro on the **Inner Focus** binding for endgame Shadow.
+Keep Mind Flay on a separate key. This macro does not target `@focus`.
+
+```text
+#showtooltip Inner Focus
+/cast [combat,nochanneling] Inner Focus
+/use [combat,nochanneling] Weakness Analyzer
+```
+
+The two lines act independently. Pressing the macro yourself can spend
+Analyzer even if Focus fails or the rotation's CDs toggle is off. Keep the
+plain key for Solo and other profiles that need independent Focus timing.
+Verify that Simia still activates Focus and check Analyzer's own cooldown.
+
+For [Eye of the Beast](https://db.icy-veins.com/wow-forever/items/13968),
+check the slot binding in either trinket slot. Watch for the split icon during
+a global cooldown after an instant while stationary, in line of sight and in
+Blast range. Verify the item actually goes on cooldown. Eye checks its own
+readiness and Focus timing. It never checks whether Analyzer fired.
+
+To pair Focus with Blast manually, turn off **Inner Focus before Mind Flay**
+and press Focus immediately before Blast. The
+[Shadow audit](reference/shadow-audit-2026-12-30.md) explains the crit
+interaction and lists in-game checks for both profiles.
 
 ### Shared controls and bindings
 
@@ -519,14 +558,21 @@ member cycling, while levelling party assistance uses party cycling; neither
 profile creates missing bindings. Mouseover healing/resurrection needs the
 matching mouseover bindings.
 
-**Discipline Dungeon Heal** has two wand controls. Both wait until you are
-stationary, between casts and channels, and the wand is idle. Levelling has
-its own **Wand use** menu.
+**Idle wand shots** default on in all six profiles. Equip a wand and bind
+**Shoot**. Both you and your selected enemy must be in combat, within 30 yards
+of each other. New shots wait until you are stationary, between casts and
+channels, with the wand idle. Recognized crowd control blocks a new shot.
+Healers also check for critical patients within 40 yards. The damage health
+and mana floors do not apply to Shoot. These checks do not stop an active wand.
 
-| Discipline wand setting | Default | Setup and behavior |
-| --- | --- | --- |
-| Allow wand fallback | On | Equip a wand and bind **Shoot**. A selected enemy in combat within 30 yards can receive filler shots below the damage mana floor. Critical injuries prevent new shots. |
-| Wand mouseover totems | On | Bind **Shoot @mouseover** or disable this option. An attackable hostile totem within 30 yards takes priority over routine healing and damage. Outside combat, the shot can start a pull if Auto Combat is enabled. |
+To disable idle shots, set Solo's **Wand use** to **Off** or uncheck
+**Allow wand fallback** in the other profiles. In Levelling Dungeon and
+Discipline, also leave **Prefer wand filler** off.
+
+**Wand mouseover totems** is separate and defaults on in Discipline only.
+Bind **Shoot @mouseover** or disable this option. A hostile totem within
+30 yards takes priority over routine healing and damage. Outside combat,
+the shot can start a pull if Auto Combat is enabled.
 
 The wand test showed one mouseover shot and repeated selected-target shots.
 You can restore the original One Button Assist and Mind Vision bindings.

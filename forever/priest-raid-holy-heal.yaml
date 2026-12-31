@@ -9,6 +9,7 @@ description: Level 60 Holy for 10- and 20-player raids, v5.3 (17/34/0). Automati
 # Renew or another healer may need to finish a small gap. The mana limit is not a reserve.
 
 variables:
+  target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.fear.up.any|debuff.psychic_scream.up.any|debuff.seduction.up.any
   critical_patient: group.count(cycle.range<=40&cycle.health.effective.pct<35)>0
   dispel_pressure: var.critical_patient|group.count(cycle.range<=40&cycle.health.effective.pct<50)>=3
   dispel_first: config.automatic_dispels&config.raid_prioritize_dispels&!var.dispel_pressure
@@ -81,6 +82,7 @@ lists:
     - call_action_list,name=tank_fear_ward,if=config.maintain_fear_ward&mana.pct>=30&group.count(cycle.range<=40&cycle.health.pct<90)=0
     # Last tank follow-up.
     - flash_heal,cycle=tanks,cycle_order=health.pct,if=!player.moving&!var.critical_patient&cycle.player&cycle.range<=40&cycle.buff.renew.up&cycle.health.effective.pct>=60&cycle.health.effective.pct>=config.flash_hp&cycle.health.effective.pct>=config.spot_flash_hp&cycle.health.effective.pct<config.tank_flash_hp&cycle.health.deficit+cycle.heal_absorb>=cycle.incoming_heals+1000
+    - shoot,if=config.wand_fallback&!var.critical_patient&target.enemy&target.alive&target.attackable&target.combat&!var.target_controlled&target.range<=30&!player.moving&swing.ranged.remains>=9999
 
   emergency_instants:
     - desperate_prayer,range_check=none,interrupt=true,if=player.health.effective.pct<35
@@ -147,6 +149,12 @@ lists:
     - shadow_protection,cycle=members,cycle_order=player_first,if=config.shadow_protection&(cycle.self|config.buff_party)&cycle.buff.shadow_protection.down.any&cycle.buff.27683.down.any&cycle.range<=30
 
 config:
+  wand_fallback:
+    section: Utility
+    label: Allow wand fallback
+    description: Use Shoot last when no one is critical. Equip a wand and bind Shoot.
+    type: checkbox
+    default: true
   alaro_mana_floor:
     section: Healing
     label: Ala'ro - conserve below mana (%)

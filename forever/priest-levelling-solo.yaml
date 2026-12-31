@@ -126,10 +126,10 @@ config:
   wand_mode:
     section: Mana
     label: Wand use
-    description: Equip a wand and bind Shoot before enabling. Conserve finishes short fights and saves mana below 35%.
+    description: Equip a wand and bind Shoot. Fallback shoots only when no spell qualifies. Conserve also finishes short fights and saves mana below 35%.
     type: dropdown
     options: ["Off", "Fallback only", "Conserve mana"]
-    default: 0
+    default: 1
   buff_party:
     section: Buffs
     label: Maintain party buffs

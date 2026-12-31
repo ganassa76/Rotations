@@ -1,8 +1,48 @@
-name: Priest - Endgame - Shadow DPS
+name: Priest Shadow DPS - Forever v7.5
 spec: 5
-description: Level 60 dungeon and raid DPS. Maintains Inner Fire and Shadowform. Can pull your selected enemy or break crowd control.
-
+description: CDs control Inner Focus and Eye of the Beast on any engaged enemy. Bind the optional Analyzer macro to the Inner Focus key. AoE enables fast Pain. Potions and pre-pull Blast are manual.
+# Custom rotation for WoW Forever. Select this profile in Simia.
+# With AoE on, hover a live add to apply Pain. Move clear when done.
+# The generated mouseover binding is sufficient. Tab changes the full target.
+# Turning AoE off restores the two-second Pain retry check.
+# A lifetime setting of zero bypasses this profile's mouseover lifetime filter.
+#
+# Use the following WoW macro on the Inner Focus binding. Keep Mind Flay separate.
+#   #showtooltip Inner Focus
+#   /cast [combat,nochanneling] Inner Focus
+#   /use [combat,nochanneling] Weakness Analyzer
+# Each macro line is independent. An unavailable Analyzer cannot block Focus.
+# A manual press can attempt Analyzer even if Focus fails or CDs are off.
+# A plain Focus key also works, leaving Analyzer manual.
+#
+# CDs off holds new Focus and Eye activations. An active Focus still prefers Flay.
+# Use CDs to choose when to spend them, including on trash.
+# Keep the trinket slot bindings available. Disable competing item automation.
+# Eye needs a ready slot and a recorded Focus in this fight. Check the split
+# icon during the GCD following an instant. If unreliable, disable only the
+# Use Eye of the Beast after Inner Focus option, then use Eye manually.
+# Potions and pre-pull Blast remain manual.
 config:
+  focus_flay:
+    section: Damage
+    label: Inner Focus before Mind Flay
+    description: With CDs on, start Focus at 4 or 5 Shadow Weaving stacks when the normal priority reaches Flay. An active Focus still prefers Flay with CDs off. Disable to turn off both parts.
+    type: checkbox
+    default: true
+  use_eye_after_focus:
+    section: Trinkets
+    label: Use Eye of the Beast after Inner Focus
+    description: Requires CDs on and Focus in this combat. Uses Eye in either slot during a GCD while stationary and free of casts and channels. May fire late or miss a short fight. Disable for manual timing.
+    type: checkbox
+    default: true
+  eye_delay:
+    section: Trinkets
+    label: Minimum seconds after Inner Focus for Eye
+    description: Measured from the latest successful Focus in this fight. The macro item may have failed or been on cooldown. Eye still requires its own readiness. Time with CDs off counts towards this gap.
+    type: slider
+    min: 20
+    max: 90
+    default: 20
   use_death:
     section: Damage
     label: Use Shadow Word Death on cooldown
@@ -12,29 +52,17 @@ config:
   death_min_hp:
     section: Damage
     label: Minimum priest health percent for Death
-    description: Uses current health. Incoming heals and future boss damage are not predicted.
+    description: Backlash can cost 30% of maximum health. Disable before heavy damage. No prediction of the next hit.
     type: slider
     min: 50
     max: 100
     default: 70
-  use_inner_focus:
-    section: Damage
-    label: Inner Focus for Mind Blast
-    description: Prepare a ready Mind Blast at five Shadow Weaving stacks with cooldowns enabled. Prefer Mind Blast while Inner Focus is active.
+  wand_fallback:
+    section: Utility
+    label: Allow wand fallback
+    description: Use Shoot only when no spell qualifies, after Mind Flay. Equip a wand and bind Shoot.
     type: checkbox
     default: true
-  check_plague_disease:
-    section: Damage
-    label: Check disease eligibility for Plague
-    description: Skip elemental and mechanical targets for both selected and mouseover Plague. Disable for encounters where Plague works on those types.
-    type: checkbox
-    default: true
-  use_embrace:
-    section: Damage
-    label: Maintain Vampiric Embrace
-    description: Apply to the selected enemy for group healing. Leave off for the simulator damage priority.
-    type: checkbox
-    default: false
   auto_fade:
     section: Utility
     label: Fade at high threat
@@ -53,64 +81,99 @@ config:
     type: unit_select
     filter: tanks
     max: 1
-  auto_silence:
-    section: Utility
-    label: Interrupt with Silence
-    description: Can interrupt your own Mind Flay. Leave off for manual kicks.
-    type: checkbox
-    default: false
   emergency_shield:
     section: Utility
     label: Shield yourself below 35% health
-    description: Requires a self binding. Waits for current casts and channels.
-    type: checkbox
-    default: false
-  spread_plague:
-    section: Damage
-    label: Mouseover Plague in AoE
-    description: For Devouring Contagion with a mouseover Plague binding. Hover a dying enemy to spend Plague there before the selected target.
+    description: Requires a self binding. Waits for channels and the Focus follow-up. Use a direct key for emergencies.
     type: checkbox
     default: false
   mouseover_pain:
     section: Damage
     label: Mouseover Pain in AoE
-    description: Requires a mouseover Pain binding. Hover an enemy fighting your group to spread Pain.
+    description: Keep an engaged enemy selected. Hover an add fighting your group until Pain lands. Requires a dedicated mouseover Pain binding. Disable for Tab only.
     type: checkbox
     default: true
+  fast_pain:
+    section: Damage
+    label: Allow consecutive Pain casts
+    description: AoE only. Removes the two-second spell-wide retry check on both Tab and mouseover, even if mouseover is off. Disable if the same mob gets duplicate casts.
+    type: checkbox
+    default: true
+  priority_pain:
+    section: Damage
+    label: Prioritise mouseover Pain before Blast and Death
+    description: In AoE with mouseover enabled, check hovered adds after selected-target Pain and Plague but before Blast and Death. Disable to prioritise Blast and Death.
+    type: checkbox
+    default: true
+  pain_add_seconds:
+    section: Damage
+    label: Minimum estimated add lifetime for mouseover Pain
+    description: Zero disables this filter. Set 12 for selective spreading. With a threshold, positive estimates below it skip the add. Never filters the selected target.
+    type: slider
+    min: 0
+    max: 24
+    default: 0
 
 variables:
-  # Both bindings cast the same spell. Skip the next GCD if the aura still reads missing.
-  pain_retry_ready: lastcast.shadow_word_pain>=2
+  # The last successful Pain can be on another enemy, including a mouseover.
+  pain_retry_ready: (state.aoe&config.fast_pain)|lastcast.shadow_word_pain>=2
   hover_controlled: mouseover.debuff.polymorph.up.any|mouseover.debuff.shackle_undead.up.any|mouseover.debuff.sap.up.any|mouseover.debuff.freezing_trap.up.any|mouseover.debuff.hibernate.up.any|mouseover.debuff.repentance.up.any|mouseover.debuff.banish.up.any|mouseover.debuff.fear.up.any|mouseover.debuff.psychic_scream.up.any|mouseover.debuff.seduction.up.any
-  hover_engaged: mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.combat&!mouseover.totem&(mouseover.targeting_party|mouseover.threat>=0)&!var.hover_controlled
-  spread_window: (mouseover.time_to_die>0&mouseover.time_to_die<12)|(mouseover.time_to_die<=0&mouseover.health.pct<20)
+  hover_engaged: mouseover.exists&mouseover.enemy&mouseover.alive&mouseover.attackable&mouseover.los&mouseover.combat&!mouseover.totem&(mouseover.targeting_party|mouseover.threat>=0)&!var.hover_controlled
+  hover_lives: config.pain_add_seconds=0|mouseover.time_to_die<=0|mouseover.time_to_die>=config.pain_add_seconds
+  add_pain: config.mouseover_pain&state.aoe&player.combat&var.pain_retry_ready&var.hover_engaged&var.hover_lives&mouseover.debuff.shadow_word_pain.down
+  target_controlled: debuff.polymorph.up.any|debuff.shackle_undead.up.any|debuff.sap.up.any|debuff.freezing_trap.up.any|debuff.hibernate.up.any|debuff.repentance.up.any|debuff.banish.up.any|debuff.fear.up.any|debuff.psychic_scream.up.any|debuff.seduction.up.any
+  # Both combat flags are required, including for the early Focus follow-up.
+  raid_target: player.combat&target.enemy&target.alive&target.attackable&target.combat&!var.target_controlled
+
+  # Never spend Focus unless Flay is available on the selected enemy.
+  flay_possible: var.raid_target&target.los&range.mind_flay.target&!player.moving&!player.casting&!player.channeling&!player.silenced&!player.stunned&!player.incapacitated&action.mind_flay.ready
+  # Focus depends on its own spell and the next Flay. No item gate.
+  focus_ready: config.focus_flay&state.cds&player.combat&var.flay_possible&debuff.shadow_weaving.stack>=4&buff.inner_focus.down&action.inner_focus.ready&lastcast.inner_focus>=1.5
+  # Cover a successful cast reaching Simia before its aura. Stop the grace
+  # period immediately once a newer Flay is recorded, even on a miss.
+  focus_recent: lastcast.inner_focus<1.5&lastcast.mind_flay>lastcast.inner_focus
+  focus_follow: config.focus_flay&((buff.inner_focus.up&var.flay_possible)|(player.combat&var.focus_recent))
+
+  # No early Eye when lastcast is unknown (9999) or Focus is from a
+  # previous fight. Eye is always optional and cannot veto a Focus cast.
+  eye_elapsed: action.inner_focus.last_used>=0&lastcast.inner_focus<9999&lastcast.inner_focus>=config.eye_delay
+  # Repeat stop checks here for the off-GCD pass.
+  eye_window: config.use_eye_after_focus&state.rotation&!state.blocked_inputs&!player.dead&!mounted&!buff.drink.up&!buff.food.up&state.cds&var.eye_elapsed&player.combat&var.raid_target&target.los&range.mind_blast.target&!player.casting&!player.channeling&!player.moving&!player.silenced&!player.stunned&!player.incapacitated&buff.inner_focus.down&!var.focus_recent&!var.focus_ready
 
 lists:
   main:
     - return,if=!state.rotation|state.blocked_inputs|player.dead|mounted
-    - call_action_list,name=spell_queue
-    - return,if=buff.drink.up|buff.food.up
-    - silence,interrupt=true,if=config.auto_silence&player.combat&target.enemy&target.casting.interruptible
-    # Let Mind Flay finish before evaluating routine utility or damage.
+    # Direct game keys for emergencies. Do not allow queued actions to break a channel.
+    - call_action_list,name=spell_queue,if=!player.channeling&!var.focus_follow
     - return,if=player.channeling
+    # Finish the pair without retesting stacks, items or CDs.
+    - mind_flay,if=var.focus_follow&var.flay_possible
+    - return,if=config.focus_flay&var.focus_recent&player.combat
+    - return,if=buff.drink.up|buff.food.up
     - power_word_shield.player,range_check=none,if=config.emergency_shield&player.combat&player.health.pct<35&player.health.effective.pct<35&player.debuff.weakened_soul.down.any&buff.power_word_shield.down.any
-    # Spend active Focus before routine utility. Fall through if Blast cannot cast.
-    - mind_blast,if=config.use_inner_focus&buff.inner_focus.up&!player.moving
+
     - fade,range_check=none,if=config.auto_fade&player.combat&target.threat>=2
     - call_action_list,name=tank_fear_ward,if=config.maintain_fear_ward&!player.casting
     - inner_fire,range_check=none,if=buff.inner_fire.down.any
     - shadowform,range_check=none,if=buff.shadowform.down
 
-    # Keep preparation on the normal priority pass, separate from Blast eligibility.
-    - inner_focus,off_gcd=false,range_check=none,if=config.use_inner_focus&state.cds&action.inner_focus.ready&buff.inner_focus.down&!player.casting&!player.silenced&!player.moving&target.attackable&debuff.shadow_weaving.stack>=5&action.mind_blast.ready&range.mind_blast.target
-    - mind_blast,if=!player.moving
+    # No automatic pulls or target selection. Manually time a pre-pull Mind Blast.
+    - return,if=!var.raid_target
+    # Only Eye uses the off-GCD pass. line_cd limits retries, not the first use.
+    - trinket_1,off_gcd=true,range_check=none,line_cd=20,if=var.eye_window&trinket_1.id=13968&trinket_1.ready
+    - trinket_2,off_gcd=true,range_check=none,line_cd=20,if=var.eye_window&trinket_2.id=13968&trinket_2.ready
     - shadow_word_pain,if=var.pain_retry_ready&debuff.shadow_word_pain.down
-    - devouring_plague.mouseover,range_check=mouseover,if=config.spread_plague&state.aoe&player.combat&var.hover_engaged&(!config.check_plague_disease|mouseover.diseaseable)&mouseover.debuff.devouring_plague.down&var.spread_window
-    - devouring_plague,if=!config.check_plague_disease|target.diseaseable
+    # No creature filter. A failed or immune application requires human review.
+    - devouring_plague,if=debuff.devouring_plague.down
+    - shadow_word_pain.mouseover,range_check=mouseover,if=config.priority_pain&var.add_pain
+    - mind_blast,if=!player.moving
     - shadow_word_death,if=config.use_death&player.health.pct>=config.death_min_hp
-    - shadow_word_pain.mouseover,range_check=mouseover,if=config.mouseover_pain&var.pain_retry_ready&state.aoe&player.combat&var.hover_engaged&mouseover.debuff.shadow_word_pain.down
-    - vampiric_embrace,if=config.use_embrace&debuff.vampiric_embrace.down
+    - shadow_word_pain.mouseover,range_check=mouseover,if=!config.priority_pain&var.add_pain
+    # A blocked suggestion can start line_cd before the key is pressed.
+    # Let Focus retry until the cast succeeds or its conditions change.
+    - inner_focus,off_gcd=false,range_check=none,if=var.focus_ready
     - mind_flay,if=!player.moving
+    - shoot,if=config.wand_fallback&target.range<=30&!player.moving&!player.casting&!player.stunned&!player.feared&!player.incapacitated&!player.charmed&swing.ranged.remains>=9999
 
   tank_fear_ward:
     - fear_ward,cycle=config.fear_ward_tank,if=config.fear_ward_tank&cycle.tank&cycle.range<=30&cycle.buff.fear_ward.down.any

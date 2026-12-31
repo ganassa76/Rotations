@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Endgame Shadow** now uses the CDs toggle for Inner Focus and Eye of the Beast on any engaged enemy. Removed the boss-only checkbox. Keep CDs off on trash to save cooldowns. A blocked Inner Focus suggestion can now retry without waiting 1.5 seconds.
+- All six Priest profiles now default to idle wand shots. Equip a wand and bind **Shoot**. Solo defaults to **Fallback only**. The other profiles enable **Allow wand fallback**. Smite and Mind Flay keep their priority.
 - Restored **Priest - Levelling - Dungeon Heal** for five-player healing across builds. Includes early Lesser Heal, independent Penance and Mending support, shared dungeon dispels and optional damage. Automatic tank selection and native Shoot replace the old tank picker and wand macro.
 - Levelling Dungeon defaults to Flash Heal below 50%, Penance below 75%, Greater Heal below 65%, moving rescue Renew below 70% and routine tank Shield below 75%. Holy Binding is opt-in with its own 65% cutoff. Stationary Renew between pulls is on independently of routine party Renew. Emergency heals can interrupt Smite.
 - Grouped all six Priest selector names under **Levelling**, **Endgame** and **Raid**. Level ranges, versions and the raid talent split appear in the descriptions. Filenames now match the selector names. The levelling dungeon filename was already correct. Settings and rotation logic are unchanged.

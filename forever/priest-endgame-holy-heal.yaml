@@ -4,7 +4,7 @@ description: Level 60 dungeon healing, v2.2. Tank-first Mending, filtered dispel
 # Select this profile for dungeons. Verify tank detection and party healing binds.
 # Thresholds use effective health. Net missing HP = deficit + heal absorbs - incoming heals.
 # Emergency instants below 35%. Only rescue actions can break a healing cast.
-# No automatic mana potions or damage actions. Health potions remain enabled.
+# No automatic mana potions or paid damage. Shoot is the last fallback.
 
 variables:
   critical_patient: group.count(cycle.range<=40&cycle.health.effective.pct<35)>0
@@ -62,6 +62,7 @@ lists:
     - call_action_list,name=ooc_buffs,if=!player.combat
     - return,if=!player.combat
     - dispel_magic,if=config.holy_automatic_dispels&config.purge_enemy_magic&var.hostile_target&var.group_healthy&target.combat&target.range<=30&target.purgeable.magic&(mana-action.dispel_magic.cost)*100>=mana.max*60
+    - shoot,if=config.wand_fallback&var.hostile_target&target.combat&target.range<=30&!player.moving&swing.ranged.remains>=9999
 
   dungeon_defensives:
     - healthstone,delay=250,if=healthstone.ready&health.pct<=config.holy_healthstone
@@ -293,6 +294,12 @@ config:
     section: Utility
     label: Purge enemy magic
     description: Purge the selected enemy only if everyone in range is at least 90% HP and 60% mana will remain.
+    type: checkbox
+    default: true
+  wand_fallback:
+    section: Utility
+    label: Allow wand fallback
+    description: Use Shoot last when no one is critical. Equip a wand and bind Shoot.
     type: checkbox
     default: true
   auto_fade:
